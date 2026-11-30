@@ -16,7 +16,8 @@
     'taux-atmp-2027': 'Taux AT/MP 2027, taux unique, notification et contestation',
     'flagrance-sociale': 'Flagrance sociale, loi du 25 juin 2026, mesures conservatoires et contrainte',
     'versement-mobilite': 'Versement mobilité, zone, décompte des salariés, taux et écart à régulariser',
-    'indemnites-rupture': 'Indemnités de rupture, exonération, transaction et date d\'effet'
+    'indemnites-rupture': 'Indemnités de rupture, exonération, transaction et date d\'effet',
+    'responsabilite-cabinet': 'Redressement URSSAF chez un client du cabinet, chefs de redressement et pièces à réunir'
   };
   function majChamps() {
     var v = offre.value;
