@@ -40,9 +40,11 @@
     equivalence: "Conducteur routier soumis au régime d'équivalence concerné : le SMIC est multiplié par 45/35 ou 40/35. Ce facteur est ajusté si la rémunération hors heures supplémentaires n'est pas établie sur la durée équivalente à la durée légale.",
     forfait_heures: "Forfait annuel en heures : le SMIC est corrigé du rapport entre les heures du forfait et 1 607 heures, dans la limite de ces 1 607 heures. Ce comparateur ne traite pas ce cas.",
     dfs: "Déduction forfaitaire spécifique : la réduction calculée après l'abattement ne peut pas dépasser 130 % de celle calculée sans l'abattement.",
-    taux_reduits: "Taux de cotisations patronales inférieurs au droit commun (journaliste à la pige, VRP à cartes multiples, profession médicale à temps partiel pour plusieurs employeurs, salarié expatrié, retraite complémentaire prise en charge à moins de 60 % par l'employeur, ou toute situation où la somme des taux des cotisations et contributions effectivement à la charge de l'employeur est inférieure à Tmin + Tdelta) : la valeur Tdelta est alors réduite. Ce comparateur ne traite pas ces situations.",
+    taux_reduits: "Taux de cotisations patronales inférieurs au droit commun (journaliste à la pige, VRP à cartes multiples, profession médicale à temps partiel pour plusieurs employeurs, salarié expatrié, retraite complémentaire prise en charge à moins de 60 % par l'employeur, ou toute situation où la somme des taux des cotisations et contributions effectivement à la charge de l'employeur est inférieure à Tmin + Tdelta) : la valeur Tdelta est alors réduite. Le taux d'assurance chômage abaissé par le bonus-malus n'est pas pris en compte pour cette comparaison. Ce comparateur ne traite pas ces situations.",
     ppv_exoneree: "Prime de partage de la valeur exonérée versée dans le mois ou comprise dans les cumuls : le plafond annuel des cotisations dues doit être vérifié. Le comparateur ne le recalcule pas.",
     exoneration_specifique: "Exonération spécifique non cumulable, régime spécial ou activité mixte d'aide à domicile : la RGDU de droit commun ne s'applique pas telle quelle.",
+    changement_equivalence: "Changement de régime d'équivalence en cours d'année, par exemple de 40/35 à 45/35 : les facteurs se pondèrent par période. Ce comparateur ne traite pas ce cas.",
+    coupure_conducteur: "Conducteur dont les temps d'amplitude, d'attente ou de coupure sont rémunérés : le facteur d'équivalence est ajusté. Ce comparateur ne traite pas ce cas.",
     mayotte: "À Mayotte, la formule, le seuil et le SMIC sont différents. Le comparateur ne traite pas ce territoire.",
     duree_collective: "Durée collective inférieure à 35 heures : le SMIC est ajusté à proportion de cette durée, rapportée à la durée légale. Ce cas n'est pas codé dans le comparateur.",
     non_mensualise: "Salarié hors mensualisation, rémunéré à la tâche ou sans horaire : des règles propres s'appliquent.",
@@ -169,7 +171,8 @@
     var terme = Math.max(0, 0.5 * (plafond / remuneration - 1));
     var brut = arrondir(p.tmin + tdelta * Math.pow(terme, p.p), 4); /* R06 : quatre décimales */
     var plafonne = Math.min(brut, arrondir(p.tmin + tdelta, 4));    /* R07 : maximum Tmin + Tdelta */
-    var final = arrondir(plafonne * b, 4);
+    /* Avec un facteur (caisse de congés payés), un seul arrondi, sur le coefficient majoré. */
+    var final = b === 1 ? plafonne : arrondir(Math.min(p.tmin + tdelta * Math.pow(terme, p.p), p.tmin + tdelta) * b, 4);
     return {
       eligible: eligible,
       nonTranche: voisinageNonTranche(remuneration, smicReference, p),

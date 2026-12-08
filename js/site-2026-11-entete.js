@@ -32,7 +32,7 @@
   /* Matrice RGDU : le téléchargement amène l'appel à la démo à l'écran. */
   var bloc = d.getElementById('s26-demo-matrice');
   if (bloc) {
-    d.querySelectorAll('a[href$="matrice-controle-rgdu-2026.xlsx"]').forEach(function (a) {
+    d.querySelectorAll('a[href*="matrice-controle-rgdu-2026"][download]').forEach(function (a) {
       a.addEventListener('click', function () {
         bloc.classList.add('is-apres');
         setTimeout(function () {

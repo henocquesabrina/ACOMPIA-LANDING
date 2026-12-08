@@ -337,3 +337,28 @@ Verdict du relecteur : calcul juste (16 cas recalculés en fractions exactes, id
 | Changement de durée contractuelle en cours de mois | Nouvelle situation hors périmètre (`changement_duree`) | Choix de périmètre : un seul champ de durée |
 
 Dix-sept situations hors périmètre après cette passe (seize, plus le changement de durée).
+
+## Simulateur (8 décembre 2026)
+
+Fichiers : `js/rgdu-simulateur.js` (calcul), `js/rgdu-simulateur-page.js` (page), `tests/rgdu-simulateur.test.js`. La page remplace le comparateur à la même adresse. Remplace les exclusions « caisse », « équivalence », « DFS », « PPV » et « décembre » du comparateur.
+
+| Règle | Source lue le 08/12/2026 |
+|---|---|
+| PPV ajoutée à la rémunération | BOSS allègements généraux (version au 01/08/2026) |
+| Répartition URSSAF / retraite : réduction × (T − 6,01 %) / T. MSA : tout à la MSA | BOSS § 1160, exemple 473,42 € = 401,95 + 71,47 |
+| DFS : plafond de 130 %. Avec DFS les frais entrent dans l'assiette, sans DFS ils n'y entrent pas | BOSS § 190 et 350 |
+| Heures structurelles corrigées de l'absence | BOSS § 760 et 810 |
+| Caisse : un seul arrondi, sur le coefficient multiplié par 100/90 (comme le classeur) | D. 241-10 |
+| Annuel : régularisation progressive, seuil de 3 SMIC testé en fraction exacte | D. 241-9, BOSS § 1140 |
+
+À relire à chaque décret ou mise à jour du BOSS. Date affichée : `MAJ` dans `js/rgdu-simulateur.js` et mention « Règles relues le » de la page.
+
+## Garde-fous ajoutés le 8 décembre 2026 (contre-vérifications successives)
+
+- Un bulletin : question obligatoire « Ce bulletin est ». Décembre ou dernier mois : aucun montant, renvoi vers « Une année » (BOSS §§ 1090, 1140, 1150).
+- Fichier : liste exacte de titres acceptés (`COLONNES` dans `js/rgdu-simulateur.js`). Aucun mot-clé deviné. Colonnes sans effet : nom, prénom, service, établissement, société. Tout autre titre, ou une donnée sous un titre absent, fait refuser le fichier. Ajouter un titre = l'ajouter à la liste et au test.
+- Rémunération à 0 € avec un salaire dû ou des heures : calcul incomplet (BOSS § 770).
+- Absence : éléments réduits strictement en proportion (BOSS §§ 720, 780). Indemnités complémentaires financées par l'employeur dans le salaire dû, IJSS subrogées exclues (§ 790).
+- Hors périmètre : conducteurs avec amplitude, attente ou coupure rémunérées (§ 1000), changement de régime d'équivalence dans l'année (§ 1010).
+- Paie inférieure au recalcul : rappeler le plafond des cotisations dues et l'abattement d'anticipation de 15 % au plus (§ 1120).
+- Tout changement de donnée ou de réglage, boutons d'exemple compris, périme les résultats et l'export.

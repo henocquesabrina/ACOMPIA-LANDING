@@ -17,7 +17,8 @@
     'flagrance-sociale': 'Flagrance sociale, loi du 25 juin 2026, mesures conservatoires et contrainte',
     'versement-mobilite': 'Versement mobilité, zone, décompte des salariés, taux et écart à régulariser',
     'indemnites-rupture': 'Indemnités de rupture, exonération, transaction et date d\'effet',
-    'responsabilite-cabinet': 'Redressement URSSAF chez un client du cabinet, chefs de redressement et pièces à réunir'
+    'responsabilite-cabinet': 'Redressement URSSAF chez un client du cabinet, chefs de redressement et pièces à réunir',
+    'rgdu': 'Réduction générale (RGDU), recalcul annuel, écart et régularisation'
   };
   function majChamps() {
     var v = offre.value;

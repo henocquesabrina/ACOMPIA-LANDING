@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comparateur RGDU mensuel 2026 : recalculez la réduction et comparez à votre paie · ACOMPIA</title>
-<meta name="description" content="Comparez un calcul mensuel de RGDU à votre paie. Coefficient 2026, SMIC de référence, écart et points à vérifier. Gratuit, sans e-mail, calcul fait sur votre poste.">
+<title>Simulateur RGDU 2026 : bulletin, année et fichier complet · ACOMPIA</title>
+<meta name="description" content="Simulateur RGDU 2026 gratuit : un bulletin, une année avec régularisation, ou un fichier de paie complet. Écarts avec votre paie, sans envoyer vos données.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://www.acompia.com/outils/comparateur-rgdu-mensuel/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Comparateur RGDU mensuel 2026 · ACOMPIA">
+<meta property="og:title" content="Simulateur RGDU 2026 · ACOMPIA">
 <meta property="og:description" content="Comparez un calcul mensuel de RGDU à votre paie. Retrouvez les hypothèses, les écarts et les points à vérifier.">
 <meta property="og:url" content="https://www.acompia.com/outils/comparateur-rgdu-mensuel/">
 <meta property="og:locale" content="fr_FR">
@@ -25,7 +25,7 @@
         "SoftwareApplication"
       ],
       "@id": "https://www.acompia.com/outils/comparateur-rgdu-mensuel/#app",
-      "name": "Comparateur RGDU mensuel 2026",
+      "name": "Simulateur RGDU 2026",
       "url": "https://www.acompia.com/outils/comparateur-rgdu-mensuel/",
       "description": "Outil gratuit qui recalcule la réduction générale dégressive unique d'un mois et la compare au montant porté en paie. Calcul fait dans le navigateur, sans e-mail.",
       "applicationCategory": "FinanceApplication",
@@ -33,7 +33,7 @@
       "inLanguage": "fr-FR",
       "isAccessibleForFree": true,
       "datePublished": "2026-11-11",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-12-08",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -69,7 +69,7 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "Comparateur RGDU mensuel"
+          "name": "Simulateur RGDU 2026"
         }
       ]
     },
@@ -140,7 +140,7 @@ section{padding:88px 0}
 .card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px;min-width:0}
 .card h2{font-size:22px;letter-spacing:-.015em;margin-bottom:20px}
 .f{margin-bottom:18px}
-.f>label,.f>legend,.lab{display:block;font-weight:600;font-size:15.5px;margin-bottom:6px;padding:0}
+.f>label:not(.chk),.f>legend,.lab{display:block;font-weight:600;font-size:15.5px;margin-bottom:6px;padding:0}
 .f small{display:block;color:var(--grey);font-size:13.5px;line-height:1.45;margin-top:6px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .inp{display:flex;align-items:center;border:1.5px solid #D9D5EE;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
@@ -148,9 +148,9 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .inp input{flex:1;min-width:0;border:0;background:none;font:500 17px/1 Geist,sans-serif;color:var(--ink);padding:13px 14px;outline:0;border-radius:12px}
 .inp span{padding:0 14px 0 4px;color:var(--grey);font-size:15px;white-space:nowrap}
 .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.seg label{position:relative;display:block;cursor:pointer}
+.seg label{position:relative;display:grid;cursor:pointer}
 .seg input{position:absolute;opacity:0;inset:0}
-.seg span{display:block;text-align:center;border:1.5px solid #D9D5EE;border-radius:12px;padding:12px 10px;font-weight:500;font-size:15.5px;background:#fff;transition:all .15s}
+.seg span{display:grid;place-content:center;text-align:center;border:1.5px solid #D9D5EE;border-radius:12px;padding:12px 10px;font-weight:500;font-size:15.5px;background:#fff;transition:all .15s}
 .seg input:checked+span{border-color:var(--indigo);background:#F1EEFF;color:var(--indigo);font-weight:600}
 .seg input:focus-visible+span{outline:2px solid var(--indigo);outline-offset:2px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -211,6 +211,57 @@ tr:last-child td{border-bottom:0}
 .lot-sum{display:flex;gap:10px 24px;flex-wrap:wrap;margin-top:18px;font-size:15.5px;font-weight:500}
 [hidden]{display:none!important}
 
+/* simulateur */
+.reglages{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 24px;margin-bottom:20px}
+.reglages .grille{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.1fr);gap:20px 32px;align-items:start}
+.reglages .chk{margin-bottom:12px;align-items:center}
+.reglages .chk input{margin:0}
+.reglages .f{margin-bottom:0}
+.reglages details.opt{border:0;margin:12px 0 0}
+.reglages details.opt>summary{padding:6px 30px 6px 0}
+select{width:100%;border:1.5px solid #D9D5EE;border-radius:12px;background:#fff;font:500 15.5px/1 Geist,sans-serif;color:var(--ink);padding:12px}
+.note-an{font-size:14px;color:var(--grey);margin:0 0 12px}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:760px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-8px 0 8px}
+.split div{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.split small{display:block;font-size:13px;color:var(--grey);line-height:1.35}
+.split b{font-size:18px;white-space:nowrap}
+.an-table{overflow-x:auto}
+.an-table table{min-width:720px}
+.an-table th,.an-table td{padding:5px 6px;border-bottom:0}
+.an-table thead th{padding-bottom:10px}
+.an-table tbody th{font:600 14.5px/1 Geist,sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);background:none;text-align:left}
+.an-table td{min-width:0}
+.an-table input{width:100%;min-width:84px;border:1.5px solid #D9D5EE;border-radius:9px;padding:8px 9px;font:500 15px/1 Geist,sans-serif;text-align:right}
+.an-table input:focus{outline:0;border-color:var(--indigo);box-shadow:0 0 0 3px rgba(74,52,245,.14)}
+#res-an,#res-un h3{scroll-margin-top:90px}
+#res-an{margin-top:24px}
+#res-an:empty{display:none}
+.depot{display:block;border:2px dashed #CFC7FF;border-radius:20px;padding:34px 20px;text-align:center;cursor:pointer;background:#FBFAFF}
+.depot.survol{border-color:var(--indigo);background:#F1EEFF}
+.depot b{display:block;font-size:18px}
+.depot span{display:block;color:var(--grey);font-size:14.5px;margin-top:6px}
+.depot input{position:absolute;opacity:0;width:1px;height:1px}
+.depot:focus-within{outline:2px solid var(--indigo);outline-offset:3px}
+.maj{margin-top:18px;font-size:14px;color:var(--grey)}
+.alerte{margin-top:20px;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;font-size:15.5px}
+.alerte label{font-weight:600}
+.alerte input[type=email]{height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:400 16px Geist,sans-serif;min-width:240px}
+.alerte .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+@media (max-width:860px){
+  .reglages .grille{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+  .split,.trois{grid-template-columns:minmax(0,1fr)}
+  .an-table table{min-width:0}
+  .an-table thead{display:none}
+  .an-table tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .an-table tbody th{grid-column:1/-1}
+  .an-table td{display:block;padding:0;text-align:left}
+  .an-table td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--grey);margin-bottom:3px}
+  .alerte input[type=email]{min-width:0;width:100%}
+}
+
 /* explications */
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .box{border:1px solid var(--line);border-radius:24px;padding:30px}
@@ -237,6 +288,18 @@ tr:last-child td{border-bottom:0}
 .links b{display:block;font-weight:600;font-size:16px}
 .links span{font-size:14.5px;color:var(--grey)}
 .legal{font-size:14px;color:var(--grey);margin-top:28px;max-width:80ch}
+.precautions{margin-top:28px;border:1px solid var(--line);border-radius:20px;padding:26px 28px;background:#FBFAFF;scroll-margin-top:90px}
+.precautions h3{font-size:18px;margin-bottom:12px}
+.precautions p{font-size:14.5px;line-height:1.6;color:#44444e;margin:0 0 10px;max-width:90ch}
+.precautions p:last-child{margin-bottom:0}
+.precautions a{color:var(--indigo)}
+.matrice-lien{margin-top:18px;font-size:15.5px;color:#3d3d48}
+.matrice-lien a,.res-note a{color:var(--indigo);font-weight:600}
+.final-box .boutons{display:flex;gap:12px;flex-wrap:wrap}
+.an-table thead th:not(:first-child){text-align:right;padding-right:15px}
+#res-an h3{font-size:24px;letter-spacing:-.02em;margin-bottom:8px}
+#res-an .say{color:#3d3d48;font-size:16px;margin-bottom:20px}
+.actions .reset{padding:8px 4px}
 /* 12/11 : le détail du calcul et l'export s'ouvrent contre des coordonnées */
 .gate{margin-top:22px;border:1.5px solid var(--line);border-radius:20px;background:var(--lav);padding:24px}
 .gate h4{font-size:19px;line-height:1.25;margin:0 0 6px}
@@ -250,7 +313,7 @@ tr:last-child td{border-bottom:0}
 .gate-err{color:var(--ko);font-size:14.5px;margin:0}
 .gate-rgpd{font-size:13px;color:var(--grey);margin:0;line-height:1.45}
 .gate-ok{margin-top:18px;font-size:14.5px;color:var(--ok);font-weight:600}
-@media print{header,footer,.sticky,#form-un,.tabs,.legal,.gate,.actions,.s26-ft,nav{display:none!important}#res-un{box-shadow:none;border:0}}
+@media print{header,footer,.hero,.reglages,.modes,#form-un,.an-table,.legal,.gate,.actions,.alerte,.s26-ft,.s26-sticky,#perimetre,#regles,#suite,nav{display:none!important}.tool-box{background:none;padding:0}#res-un{border:0}}
 footer{border-top:1px solid var(--line);padding:28px 0 36px;font-size:14px;color:var(--grey)}
 footer .wrap{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center}
 footer img{height:26px;width:auto;margin-right:8px}
@@ -301,7 +364,7 @@ footer a{color:var(--grey)}
       <div class="s26-dd"><button type="button" aria-haspopup="true">Outils <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="s26-dd-menu">
           <a href="/outils/matrice-controle-rgdu/"><b>Matrice de contrôle RGDU</b><span>Le classeur de contrôle, à télécharger</span></a>
-          <a href="/outils/comparateur-rgdu-mensuel/" aria-current="page"><b>Comparateur RGDU mensuel</b><span>Recalculez un mois et comparez à votre paie</span></a>
+          <a href="/outils/comparateur-rgdu-mensuel/" aria-current="page"><b>Simulateur RGDU 2026</b><span>Bulletin, année ou fichier, comparés à votre paie</span></a>
           <a href="/outils/simulateur-avantage-en-nature-vehicule/"><b>Simulateur avantage en nature véhicule</b><span>Le bon montant, en quelques questions</span></a>
           <a href="/outils/delai-remboursement-cotisations/"><b>Délai de remboursement d'un trop-payé</b><span>Jusqu'à quand demander le remboursement</span></a>
           <a href="/outils/pilotage-flotte-tarifs/"><b>Pilotage de flotte</b><span>Le suivi des véhicules, un par un</span></a>
@@ -314,7 +377,7 @@ footer a{color:var(--grey)}
     <details class="s26-m"><summary aria-label="Ouvrir le menu"><i></i><i></i><i></i></summary>
       <div class="s26-m-menu">
             <a href="/#gains">La solution</a><a href="/offres/">Offres</a>
-            <a href="/outils/matrice-controle-rgdu/">Matrice de contrôle RGDU</a><a href="/outils/comparateur-rgdu-mensuel/">Comparateur RGDU mensuel</a><a href="/outils/simulateur-avantage-en-nature-vehicule/">Simulateur avantage en nature véhicule</a><a href="/outils/delai-remboursement-cotisations/">Délai de remboursement d'un trop-payé</a><a href="/outils/pilotage-flotte-tarifs/">Pilotage de flotte</a>
+            <a href="/outils/matrice-controle-rgdu/">Matrice de contrôle RGDU</a><a href="/outils/comparateur-rgdu-mensuel/">Simulateur RGDU 2026</a><a href="/outils/simulateur-avantage-en-nature-vehicule/">Simulateur avantage en nature véhicule</a><a href="/outils/delai-remboursement-cotisations/">Délai de remboursement d'un trop-payé</a><a href="/outils/pilotage-flotte-tarifs/">Pilotage de flotte</a>
             <a href="/outils/">Tous les outils</a><a href="/ressources/">Ressources</a>
           </div>
     </details>
@@ -325,207 +388,236 @@ footer a{color:var(--grey)}
 <section class="hero">
   <div class="wrap">
     <p class="eyebrow">Outil gratuit · RGDU 2026</p>
-    <h1>Comparateur RGDU mensuel</h1>
-    <p class="lead">Comparez un calcul mensuel de RGDU à votre paie. Retrouvez les hypothèses, les écarts et les points à vérifier. Pour un salarié, ou pour un lot collé depuis votre tableur.</p>
+    <h1>Simulateur RGDU 2026, comparé à votre paie</h1>
+    <p class="lead">Un bulletin, une année avec sa régularisation, ou tout un fichier de paie. Le simulateur recalcule la réduction et montre les écarts.</p>
     <ul class="assure">
       <li>Résultat immédiat, sans e-mail</li>
-      <li>Vos saisies restent sur votre poste</li>
-      <li>Paramètres 2026 de l'article D. 241-7</li>
+      <li>Vos données de paie restent sur votre poste</li>
+      <li>Règles relues le 8 décembre 2026</li>
     </ul>
+    <p class="matrice-lien">Vous préférez Excel ? <a href="/assets/matrice-controle-rgdu-2026-v2.xlsx" download data-cta="comparateur_rgdu_matrice_haut">Téléchargez la matrice de contrôle</a>, gratuite et sans e-mail.</p>
   </div>
 </section>
 
 <section class="tool" id="comparateur">
   <div class="wrap">
     <div class="tool-box ph-no-capture" data-sensible>
-      <div class="modes" role="tablist" aria-label="Mode de comparaison">
-        <button class="mode" role="tab" id="tab-un" aria-selected="true" aria-controls="pan-un">Un salarié</button>
-        <button class="mode" role="tab" id="tab-lot" aria-selected="false" aria-controls="pan-lot" tabindex="-1">Un lot de salariés</button>
+      <div class="modes" role="tablist" aria-label="Que voulez-vous contrôler ?">
+        <button class="mode" type="button" role="tab" id="tab-un" aria-selected="true" aria-controls="pan-un">Un bulletin</button>
+        <button class="mode" type="button" role="tab" id="tab-an" aria-selected="false" aria-controls="pan-an" tabindex="-1">Une année</button>
+        <button class="mode" type="button" role="tab" id="tab-lot" aria-selected="false" aria-controls="pan-lot" tabindex="-1">Un fichier</button>
       </div>
 
-      <!-- ===== Un salarié ===== -->
+      <div class="reglages">
+        <div class="grille">
+          <fieldset class="f">
+            <legend>Taux de FNAL de l'employeur</legend>
+            <div class="seg">
+              <label><input type="radio" name="fnal" value="fnal010"><span>0,10 %</span></label>
+              <label><input type="radio" name="fnal" value="fnal050"><span>0,50 %</span></label>
+            </div>
+            <small>0,10 % sous 50 salariés et pour certains employeurs agricoles, 0,50 % sinon. C'est le taux légalement applicable qui compte.</small>
+          </fieldset>
+          <fieldset class="f">
+            <legend>Régime particulier</legend>
+            <label class="chk"><input type="checkbox" id="caisse"><span>Caisse de congés payés</span></label>
+            <label class="chk"><input type="checkbox" id="msa"><span>Employeur relevant de la MSA</span></label>
+          </fieldset>
+          <div class="f">
+            <label for="equivalence">Conducteurs en équivalence</label>
+            <select id="equivalence">
+              <option value="">Pas de régime d'équivalence</option>
+              <option value="45">Conducteur grand routier, 45/35</option>
+              <option value="40">Autre conducteur en équivalence, 40/35</option>
+            </select>
+            <small>Temps de coupure ou d'attente payés : cochez-le dans « Autre situation ».</small>
+          </div>
+        </div>
+        <details class="opt">
+          <summary>Autre situation du salarié ou de l'employeur</summary>
+          <div class="in" id="situations">
+            <p style="font-size:14.5px;color:var(--grey);margin-bottom:12px">Cochez ce qui s'applique. Le simulateur ne donnera alors aucun montant, plutôt qu'un montant faux.</p>
+            <label class="chk"><input type="checkbox" value="non_eligible"><span>Employeur ou salarié susceptible d'être exclu du champ de la réduction (particulier employeur, employeur public, mandataire sans contrat de travail, stagiaire)</span></label>
+            <label class="chk"><input type="checkbox" value="interim"><span>Contrat de mission (intérim)</span></label>
+            <label class="chk"><input type="checkbox" value="forfait_heures"><span>Forfait annuel en heures</span></label>
+            <label class="chk"><input type="checkbox" value="taux_reduits"><span>Taux de cotisations patronales inférieurs au droit commun (journaliste à la pige, VRP à cartes multiples, profession médicale à temps partiel pour plusieurs employeurs, salarié expatrié, retraite complémentaire prise en charge à moins de 60 % par l'employeur, ou toute situation où la somme des taux des cotisations et contributions effectivement à la charge de l'employeur est inférieure à Tmin + Tdelta). Le taux d'assurance chômage abaissé par le bonus-malus ne compte pas : ne cochez pas pour ce seul motif.</span></label>
+            <label class="chk"><input type="checkbox" value="exoneration_specifique"><span>Exonération spécifique non cumulable, régime spécial ou activité mixte d'aide à domicile</span></label>
+            <label class="chk"><input type="checkbox" value="duree_collective"><span>Durée collective de l'entreprise inférieure à 35 heures</span></label>
+            <label class="chk"><input type="checkbox" value="non_mensualise"><span>Salarié hors mensualisation, rémunéré à la tâche ou sans horaire</span></label>
+            <label class="chk"><input type="checkbox" value="apres_rupture"><span>Somme versée après la rupture du contrat</span></label>
+            <label class="chk"><input type="checkbox" value="fin_juin_2026"><span>Contrat terminé entre le 1er et le 30 juin 2026</span></label>
+            <label class="chk"><input type="checkbox" value="changement_annee"><span>Changement de régime d'exonération ou de valeurs Tmin et Tdelta en cours d'année</span></label>
+            <label class="chk"><input type="checkbox" value="changement_equivalence"><span>Changement de régime d'équivalence en cours d'année</span></label>
+            <label class="chk"><input type="checkbox" value="coupure_conducteur"><span>Conducteur avec temps d'amplitude, d'attente ou de coupure rémunérés</span></label>
+            <label class="chk"><input type="checkbox" value="mayotte"><span>Établissement situé à Mayotte</span></label>
+            <label class="chk"><input type="checkbox" value="changement_duree"><span>Changement de durée contractuelle en cours de mois</span></label>
+          </div>
+        </details>
+      </div>
+
       <div id="pan-un" role="tabpanel" aria-labelledby="tab-un">
         <div class="cols">
           <form class="card" id="form-un" novalidate autocomplete="off">
-            <h2>Les données du mois</h2>
-
+            <h2>Le bulletin</h2>
             <fieldset class="f">
-              <legend>Taux de FNAL de l'employeur</legend>
+              <legend>Ce bulletin est</legend>
               <div class="seg">
-                <label><input type="radio" name="fnal" value="fnal010"><span>FNAL à 0,10 %</span></label>
-                <label><input type="radio" name="fnal" value="fnal050"><span>FNAL à 0,50 %</span></label>
+                <label><input type="radio" name="typebull" value="courant"><span>Un mois courant</span></label>
+                <label><input type="radio" name="typebull" value="fin"><span>Décembre ou dernier mois</span></label>
               </div>
-              <small>0,10 % pour les employeurs de moins de 50 salariés, pour certains employeurs agricoles et pour les coopératives agricoles. 0,50 % pour les autres. Indiquez le taux légalement applicable à votre entreprise, et pas seulement votre effectif du moment. Ce taux fixe Tdelta : 0,3781 ou 0,3821.</small>
+              <small>Le dernier mois d'un contrat, ou un bulletin avec régularisation, se contrôle sur l'année.</small>
             </fieldset>
-
+            <div class="f"><label for="remu">Rémunération brute du mois</label><div class="inp"><input id="remu" type="text" inputmode="decimal" placeholder="2 200,00"><span>€</span></div>
+              <small>L'assiette des cotisations, heures supplémentaires comprises, hors prime de partage de la valeur exonérée.</small></div>
+            <div class="f"><label for="paie">Réduction portée en paie</label><div class="inp"><input id="paie" type="text" inputmode="decimal" placeholder="538,56"><span>€</span></div></div>
             <div class="two">
-              <div class="f">
-                <label for="heures">Durée contractuelle</label>
-                <div class="inp"><input id="heures" name="heures" type="text" inputmode="decimal" value="35"><span>h par semaine</span></div>
-                <small>35 pour un temps plein. Hors heures complémentaires.</small>
-              </div>
-              <div class="f">
-                <label for="hs">Heures sup. ou complémentaires</label>
-                <div class="inp"><input id="hs" name="hs" type="text" inputmode="decimal" value="0"><span>h dans le mois</span></div>
-                <small>Le nombre d'heures supplémentaires ou complémentaires rémunérées pour le mois. Ne saisissez pas leur majoration de salaire.</small>
-              </div>
+              <div class="f"><label for="heures">Durée contractuelle</label><div class="inp"><input id="heures" type="text" inputmode="decimal" value="35"><span>h / semaine</span></div></div>
+              <div class="f"><label for="hs">Heures sup. ou compl.</label><div class="inp"><input id="hs" type="text" inputmode="decimal" value="0"><span>h</span></div></div>
             </div>
-
-            <div class="f">
-              <label for="remu">Rémunération brute du mois</label>
-              <div class="inp"><input id="remu" name="remu" type="text" inputmode="decimal" placeholder="2 200,00"><span>€</span></div>
-              <small>L'assiette des cotisations de sécurité sociale, heures supplémentaires et prime de partage de la valeur comprises.</small>
-            </div>
-
-            <div class="f">
-              <label for="paie">Réduction portée en paie pour ce mois</label>
-              <div class="inp"><input id="paie" name="paie" type="text" inputmode="decimal" placeholder="538,56"><span>€</span></div>
-              <small>Positif pour une réduction, négatif pour une reprise. Laissez vide pour voir seulement le recalcul.</small>
-            </div>
-
             <details class="opt">
               <summary>Absence, entrée ou sortie dans le mois</summary>
               <div class="in">
                 <div class="two">
-                  <div class="f"><label for="due">Rémunération due</label><div class="inp"><input id="due" name="due" type="text" inputmode="decimal"><span>€</span></div></div>
-                  <div class="f"><label for="theo">Rémunération sans l'absence</label><div class="inp"><input id="theo" name="theo" type="text" inputmode="decimal"><span>€</span></div></div>
+                  <div class="f"><label for="theo">Salaire d'un mois complet</label><div class="inp"><input id="theo" type="text" inputmode="decimal"><span>€</span></div></div>
+                  <div class="f"><label for="retenue">Retenue pour absence</label><div class="inp"><input id="retenue" type="text" inputmode="decimal"><span>€</span></div></div>
                 </div>
-                <small>Dans les deux montants, retirez les éléments qui ne sont pas réduits en stricte proportion de l'absence, par exemple une prime versée en entier ou une prime annuelle. Si la rémunération est maintenue en totalité, ne saisissez rien ici. Les indemnités journalières de sécurité sociale versées par subrogation n'entrent pas dans ces montants. Les indemnités complémentaires financées en partie ou en totalité par l'employeur entrent dans la rémunération due. En cas d'entrée ou de sortie, retirez aussi des deux montants les indemnités versées à l'occasion de la rupture, notamment l'indemnité compensatrice de congés payés et l'indemnité de fin de contrat. Avec des heures supplémentaires dans le même mois, le cas sort du comparateur.</small>
+                <small>Seuls les éléments réduits strictement en proportion de l'absence. Retirez les primes forfaitaires, annuelles ou trimestrielles, les primes diminuées sans proportion stricte et les indemnités de rupture. Les indemnités complémentaires financées en tout ou partie par l'employeur, même versées par un organisme, comptent dans le salaire dû : diminuez la retenue d'autant. Les indemnités journalières de sécurité sociale subrogées n'y comptent pas.</small>
               </div>
             </details>
-
             <details class="opt">
-              <summary>Forfait annuel en jours</summary>
+              <summary>Prime de partage de la valeur, heures structurelles, forfait jours</summary>
               <div class="in">
-                <div class="f"><label for="forfait">Nombre de jours du forfait</label><div class="inp"><input id="forfait" name="forfait" type="text" inputmode="numeric"><span>jours par an</span></div>
-                <small>Le SMIC de référence est corrigé seulement si le forfait est inférieur à 218 jours.</small></div>
+                <div class="f"><label for="ppv">Prime de partage de la valeur exonérée</label><div class="inp"><input id="ppv" type="text" inputmode="decimal"><span>€</span></div></div>
+                <div class="f"><label for="struct">Heures supplémentaires structurelles</label><div class="inp"><input id="struct" type="text" inputmode="decimal"><span>h / mois</span></div>
+                  <small>Pour 39 heures, 17,33. Ne les comptez pas aussi dans les heures ponctuelles.</small></div>
+                <div class="f"><label for="forfait">Forfait annuel en jours</label><div class="inp"><input id="forfait" type="text" inputmode="numeric"><span>jours</span></div></div>
               </div>
             </details>
-
-            <details class="opt" id="d-prog">
-              <summary>Mon logiciel régularise chaque mois</summary>
-              <div class="in">
-                <label class="chk"><input type="checkbox" id="prog" name="prog"><span>Comparer en régularisation progressive, sur les cumuls depuis janvier ou depuis l'embauche.</span></label>
-                <div class="f"><label for="cremu">Cumul des rémunérations des mois précédents</label><div class="inp"><input id="cremu" name="cremu" type="text" inputmode="decimal"><span>€</span></div></div>
-                <div class="f"><label for="csmic">Cumul des SMIC de référence des mois précédents</label><div class="inp"><input id="csmic" name="csmic" type="text" inputmode="decimal"><span>€</span></div></div>
-                <div class="f"><label for="cred">Cumul des réductions déjà appliquées</label><div class="inp"><input id="cred" name="cred" type="text" inputmode="decimal"><span>€</span></div>
-                <small>Les cumuls portent sur le même contrat, depuis janvier ou depuis l'embauche. Un CDD renouvelé ou transformé en CDI se calcule sur toute la période couverte, dans la limite de l'année civile : ses cumuls se poursuivent. Un nouveau CDD distinct chez le même employeur repart de zéro. Saisissez le SMIC de référence cumulé avec ses décimales, six si vous reportez les valeurs du comparateur. Sans décimales, le résultat peut être refusé. Pour le premier mois, saisissez 0 dans les trois cumuls.</small></div>
-              </div>
-            </details>
-
             <details class="opt">
-              <summary>Situation particulière du salarié ou de l'employeur</summary>
-              <div class="in" id="situations">
-                <p style="font-size:14.5px;color:var(--grey);margin-bottom:12px">Le comparateur vise un salarié sous contrat de travail, dans une entreprise du régime général, aux taux de cotisations de droit commun. Cochez ce qui s'applique.</p>
-                <label class="chk"><input type="checkbox" value="non_eligible"><span>Employeur ou salarié susceptible d'être exclu du champ de la réduction (particulier employeur, employeur public, mandataire sans contrat de travail, stagiaire)</span></label>
-                <label class="chk"><input type="checkbox" value="interim"><span>Contrat de mission (intérim)</span></label>
-                <label class="chk"><input type="checkbox" value="caisse_conges"><span>Affiliation à une caisse de congés payés</span></label>
-                <label class="chk"><input type="checkbox" value="equivalence"><span>Conducteur routier en régime d'heures d'équivalence</span></label>
-                <label class="chk"><input type="checkbox" value="forfait_heures"><span>Forfait annuel en heures</span></label>
-                <label class="chk"><input type="checkbox" value="dfs"><span>Déduction forfaitaire spécifique</span></label>
-                <label class="chk"><input type="checkbox" value="taux_reduits"><span>Taux de cotisations patronales inférieurs au droit commun (journaliste à la pige, VRP à cartes multiples, profession médicale à temps partiel pour plusieurs employeurs, salarié expatrié, retraite complémentaire prise en charge à moins de 60 % par l'employeur, ou toute situation où la somme des taux des cotisations et contributions effectivement à la charge de l'employeur est inférieure à Tmin + Tdelta)</span></label>
-                <label class="chk"><input type="checkbox" value="ppv_exoneree"><span>Prime de partage de la valeur exonérée versée dans le mois ou comprise dans les cumuls</span></label>
-                <label class="chk"><input type="checkbox" value="exoneration_specifique"><span>Exonération spécifique non cumulable, régime spécial ou activité mixte d'aide à domicile</span></label>
-                <label class="chk"><input type="checkbox" value="duree_collective"><span>Durée collective de l'entreprise inférieure à 35 heures</span></label>
-                <label class="chk"><input type="checkbox" value="non_mensualise"><span>Salarié hors mensualisation, rémunéré à la tâche ou sans horaire</span></label>
-                <label class="chk"><input type="checkbox" value="apres_rupture"><span>Somme versée après la rupture du contrat</span></label>
-                <label class="chk"><input type="checkbox" value="fin_juin_2026"><span>Contrat terminé entre le 1er et le 30 juin 2026</span></label>
-                <label class="chk"><input type="checkbox" value="changement_annee"><span>Changement de régime d'exonération ou de valeurs Tmin et Tdelta en cours d'année</span></label>
-                <label class="chk"><input type="checkbox" value="mayotte"><span>Établissement situé à Mayotte</span></label>
-                <label class="chk"><input type="checkbox" value="changement_duree"><span>Changement de durée contractuelle en cours de mois</span></label>
-                <label class="chk"><input type="checkbox" value="regularisation_annuelle"><span>Décembre, ou dernier mois du contrat, quand la paie porte la régularisation</span></label>
+              <summary>Déduction forfaitaire spécifique</summary>
+              <div class="in">
+                <div class="f"><label for="dfs">Assiette sans la déduction forfaitaire</label><div class="inp"><input id="dfs" type="text" inputmode="decimal"><span>€</span></div>
+                  <small>L'assiette qui aurait été soumise sans la déduction. Les remboursements de frais ajoutés seulement à cause de la déduction n'y figurent pas. La rémunération saisie en haut est l'assiette avec la déduction.</small></div>
               </div>
             </details>
-
             <div class="actions">
-              <button class="btn" type="submit">Comparer <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+              <button class="btn" type="submit">Vérifier ce bulletin</button>
               <button class="reset" type="button" id="exemple-un">Charger l'exemple</button>
               <button class="reset" type="reset">Effacer</button>
             </div>
           </form>
-
           <div class="card res" id="res-un" aria-live="polite">
             <div class="res-empty">
               <h2>Le résultat s'affiche ici</h2>
-              <p>Renseignez le mois d'un salarié, puis lancez la comparaison. Vous obtenez :</p>
               <ul>
                 <li>la réduction recalculée et l'écart avec votre paie</li>
-                <li>les hypothèses retenues : SMIC de référence, plafond, coefficient</li>
-                <li>les points à vérifier dans votre dossier</li>
+                <li>la part imputée à l'URSSAF et à la retraite complémentaire</li>
+                <li>le calcul ligne par ligne et les points à vérifier</li>
               </ul>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ===== Un lot ===== -->
+      <div id="pan-an" role="tabpanel" aria-labelledby="tab-an" hidden>
+        <div class="card">
+          <h2>L'année d'un salarié</h2>
+          <p style="font-size:16px;color:#3d3d48;margin-bottom:16px">Saisissez les mois déjà payés. Vous voyez ce qu'il faut régulariser, avant le bulletin de décembre.</p>
+          <div class="trois">
+            <div class="f"><label for="an-heures">Durée contractuelle</label><div class="inp"><input id="an-heures" type="text" inputmode="decimal" value="35"><span>h / semaine</span></div></div>
+            <div class="f"><label for="an-struct">Heures structurelles</label><div class="inp"><input id="an-struct" type="text" inputmode="decimal"><span>h / mois</span></div></div>
+            <div class="f"><label for="an-forfait">Forfait en jours</label><div class="inp"><input id="an-forfait" type="text" inputmode="numeric"><span>jours / an</span></div></div>
+          </div>
+          <p class="note-an">Ces trois valeurs, le taux de FNAL et le régime d'équivalence valent pour tous les mois. Si les heures structurelles, le forfait ou le régime d'équivalence changent en cours d'année, ne concluez pas ici.</p>
+          <label class="chk"><input type="checkbox" id="an-entree"><span>Le contrat commence au premier mois saisi, après janvier.</span></label>
+          <p class="note-an"><strong>Absence :</strong> « Mois complet » et « Retenue absence » ne comprennent que les éléments réduits strictement en proportion de l'absence. Retirez les primes maintenues, forfaitaires, annuelles ou trimestrielles, les primes diminuées sans proportion stricte et les indemnités de rupture. Les indemnités complémentaires financées en tout ou partie par l'employeur, même versées par un organisme, comptent dans le salaire dû : diminuez la retenue d'autant. Les indemnités journalières de sécurité sociale subrogées n'y comptent pas.</p>
+          <p class="note-an">Un CDD renouvelé ou transformé en CDI se saisit sur la même année, à la suite.</p>
+          <div class="an-table"><table>
+            <thead><tr><th>Mois</th><th>Brut hors PPV</th><th>h / semaine</th><th>Heures sup.</th><th>PPV</th><th>Mois complet</th><th>Retenue absence</th><th>Réduction en paie</th></tr></thead>
+            <tbody id="an-corps"></tbody>
+          </table></div>
+          <div class="actions" style="margin-top:16px">
+            <button class="btn" type="button" id="go-an">Vérifier l'année</button>
+            <button class="btn btn--ghost" type="button" id="recopier">Recopier le premier mois</button>
+            <button class="reset" type="button" id="exemple-an">Charger l'exemple</button>
+            <button class="reset" type="button" id="effacer-an">Effacer</button>
+          </div>
+          <div id="res-an" aria-live="polite"></div>
+        </div>
+      </div>
+
       <div id="pan-lot" role="tabpanel" aria-labelledby="tab-lot" hidden>
         <div class="card">
-          <div class="lot-head">
-            <div>
-              <h2>Collez vos lignes de paie</h2>
-              <p style="font-size:16px;color:#3d3d48">Une ligne par salarié, pour un même mois. Cinq colonnes, séparées par un point-virgule ou collées depuis un tableur.</p>
-              <p class="cols5">identifiant ; heures par semaine ; heures supplémentaires ou complémentaires ; rémunération brute ; réduction en paie</p>
-              <fieldset class="f" style="margin-top:20px">
-                <legend>Taux de FNAL de l'employeur</legend>
-                <div class="seg">
-                  <label><input type="radio" name="fnal-lot" value="fnal010"><span>FNAL à 0,10 %</span></label>
-                  <label><input type="radio" name="fnal-lot" value="fnal050"><span>FNAL à 0,50 %</span></label>
-                </div>
-              </fieldset>
-              <label class="chk"><input type="checkbox" id="lot-ok"><span>Je confirme que ces salariés étaient présents tout le mois, sans absence non maintenue, sans forfait et sans situation particulière.</span></label>
-              <p style="font-size:14px;color:var(--grey)">Le lot compare chaque ligne en mois isolé. Les absences, les entrées et sorties, les forfaits et la régularisation progressive se traitent salarié par salarié. Utilisez un identifiant interne plutôt qu'un nom.</p>
-            </div>
-            <div>
-              <label class="lab" for="lot">Vos lignes</label>
-              <textarea id="lot" spellcheck="false" placeholder="A01;35;0;2 200,00;538,56&#10;A02;28;8;1 691,73;633,38"></textarea>
-              <div class="actions" style="margin-top:14px">
-                <button class="btn" type="button" id="go-lot">Comparer le lot <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-                <button class="btn btn--ghost" type="button" id="csv" disabled>Exporter en CSV</button>
-                <button class="reset" type="button" id="exemple-lot">Charger l'exemple</button>
-              </div>
-            </div>
+          <h2>Tout un dossier de paie</h2>
+          <p style="font-size:16px;color:#3d3d48;margin-bottom:16px">Une ligne par salarié, ou une ligne par salarié et par mois pour régulariser l'année. Les plus gros écarts sortent en tête. Reprenez les titres de colonnes du modèle : un titre inconnu fait refuser le fichier.</p>
+          <label class="chk"><input type="checkbox" id="lot-ok"><span>Ces salariés relèvent des taux de droit commun, sans autre situation particulière. Les absences sont saisies dans le fichier. La rémunération ne comprend pas la PPV. Sans colonne « Mois », chaque ligne est un mois courant, ni décembre ni le dernier du contrat. Les absences ne portent que sur les éléments réduits strictement en proportion. Les réglages en haut de page (FNAL, caisse, MSA, conducteurs) valent pour toutes les lignes et tous les mois, et aucun régime d'équivalence n'a changé dans l'année. La rémunération due comprend les indemnités complémentaires financées par l'employeur, pas les indemnités journalières subrogées. Deux contrats distincts d'un même salarié ont un numéro dans la colonne « Contrat ». Un CDD renouvelé ou passé en CDI garde le même numéro.</span></label>
+          <label class="chk"><input type="checkbox" id="lot-entrees"><span>Certains salariés sont entrés en cours d'année : leur premier mois est celui de l'embauche.</span></label>
+          <label class="depot" id="depot"><input type="file" id="fichier" accept=".xlsx,.csv,.txt"><b>Déposez votre fichier Excel ou CSV</b><span>Il est lu sur votre ordinateur, il n'est pas envoyé.</span><span id="nom-fichier"></span></label>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn btn--ghost" type="button" id="modele">Télécharger le modèle</button>
+            <button class="reset" type="button" id="exemple-lot">Charger l'exemple</button>
           </div>
+          <details class="opt" style="margin-top:14px">
+            <summary>Ou coller des lignes</summary>
+            <div class="in">
+              <label class="lab" for="lot">Vos lignes, titres compris</label>
+              <textarea id="lot" spellcheck="false" placeholder="Matricule;Rémunération brute;Réduction en paie&#10;A01;2200;538,56"></textarea>
+              <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="go-lot">Vérifier ces lignes</button></div>
+            </div>
+          </details>
           <div id="res-lot" aria-live="polite"></div>
         </div>
       </div>
     </div>
-    <p class="legal">Ce comparateur ne remplace pas la vérification par votre gestionnaire de paie. Il présente l'état des règles applicables aux périodes d'emploi de 2026 et ne constitue pas une consultation juridique. Les calculs sont faits dans votre navigateur : aucune donnée de paie saisie n'est envoyée ni enregistrée. Seules vos coordonnées nous parviennent si vous demandez le détail ou l'export.</p>
+    <form class="alerte" id="alerte" novalidate>
+      <label for="alerte-mail">Être prévenu des valeurs 2027</label>
+      <input id="alerte-mail" type="email" name="email" autocomplete="email" placeholder="votre e-mail professionnel">
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn--sm btn--ghost" type="submit">Me prévenir</button>
+      <span id="alerte-msg" role="status"></span>
+    </form>
+    <p class="legal">Résultats indicatifs, à vérifier par une personne compétente avant toute correction : voir les <a href="#precautions">précautions d'usage</a>. Les calculs sont faits dans votre navigateur : aucune donnée de paie saisie ou importée n'est envoyée ni enregistrée. Seules vos coordonnées nous parviennent si vous les laissez.</p>
   </div>
 </section>
 
 <section style="padding-top:0" id="perimetre">
   <div class="wrap">
     <p class="eyebrow">Le périmètre</p>
-    <h2 style="margin-bottom:36px;max-width:22ch">Ce que le comparateur fait, et ce qu'il ne fait pas.</h2>
+    <h2 style="margin-bottom:36px;max-width:22ch">Ce que le simulateur fait, et ce qu'il ne fait pas.</h2>
     <div class="two-col">
       <div class="box yes">
         <h3>Il traite</h3>
         <ul>
-          <li>Le calcul du mois, pour un salarié du régime général en 2026, aux taux de droit commun</li>
-          <li>Le temps plein à 35 heures et le temps partiel</li>
-          <li>Les heures supplémentaires et complémentaires</li>
-          <li>L'absence et l'entrée en cours de mois, sans heures supplémentaires</li>
-          <li>La sortie en cours de mois, en régularisation progressive seulement</li>
-          <li>Les forfaits annuels en jours, de 1 à 218 jours</li>
-          <li>L'apprenti éligible : son SMIC de référence n'est pas réduit selon son pourcentage de rémunération. Les corrections habituelles de durée et de présence restent applicables. L'employeur exonéré au titre de l'article L. 6227-8-1 du code du travail reste hors du comparateur</li>
-          <li>La régularisation progressive, si vous saisissez les cumuls</li>
+          <li>Un bulletin, une année avec régularisation, un fichier complet</li>
+          <li>Temps partiel, absences, entrées et sorties</li>
+          <li>Heures supplémentaires, complémentaires et structurelles</li>
+          <li>Forfait annuel en jours et prime de partage de la valeur</li>
+          <li>Caisse de congés payés et conducteurs en équivalence 45/35 ou 40/35</li>
+          <li>Déduction forfaitaire spécifique, sur un bulletin</li>
+          <li>La répartition entre URSSAF et retraite complémentaire</li>
         </ul>
       </div>
       <div class="box no">
         <h3>Il ne traite pas</h3>
         <ul>
-          <li>Décembre et le dernier mois du contrat, quand la paie porte une régularisation annuelle</li>
-          <li>Un changement de durée contractuelle en cours de mois</li>
-          <li>L'intérim et les caisses de congés payés</li>
-          <li>Les conducteurs en régime d'équivalence</li>
-          <li>La déduction forfaitaire spécifique</li>
+          <li>L'intérim et le forfait annuel en heures</li>
           <li>Les taux réduits, les salariés expatriés, les exonérations spécifiques, Mayotte</li>
-          <li>Les durées collectives inférieures à 35 heures et le forfait en heures</li>
+          <li>Les durées collectives inférieures à 35 heures</li>
+          <li>Un changement de durée contractuelle en cours de mois</li>
+          <li>L'équivalence quand la rémunération n'est pas établie sur la durée d'équivalence</li>
+          <li>Le plafond des cotisations effectivement dues</li>
         </ul>
       </div>
     </div>
-    <p class="legal">Le montant recalculé s'entend avant plafonnement. En règle générale, la réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l'année. Une règle particulière s'applique à la minoration du taux d'assurance chômage résultant du bonus-malus. Le comparateur ne recalcule pas ce plafond. Si vous cochez l'une de ces situations, le comparateur affiche « Hors périmètre » et ne donne aucun montant. Il ne les détecte pas à votre place. La <a href="/outils/matrice-controle-rgdu/">matrice de contrôle RGDU</a> et le <a href="/ressources/rgdu-cas-particuliers-calcul/">guide des cas particuliers</a> abordent une partie de ces situations.</p>
+    <p class="legal">Si vous cochez l'une de ces situations, le simulateur affiche « Hors périmètre » et ne donne aucun montant. Il ne les détecte pas à votre place. La <a href="/outils/matrice-controle-rgdu/">matrice de contrôle RGDU</a> et le <a href="/ressources/rgdu-cas-particuliers-calcul/">guide des cas particuliers</a> abordent une partie de ces situations.</p>
+    <div class="precautions" id="precautions">
+      <h3>Précautions d'usage</h3>
+      <p>Le montant recalculé s'entend avant plafonnement. En règle générale, la réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l'année. Une règle particulière s'applique à la minoration du taux d'assurance chômage résultant du bonus-malus. Pour une caisse de congés payés, ce plafond est majoré de 100/90, dans la limite des cotisations patronales totales. Le simulateur ne recalcule pas ce plafond.</p>
+      <p><strong>Les résultats sont à vérifier par une personne compétente</strong>, gestionnaire de paie, expert-comptable ou conseil, avant toute correction d'un bulletin ou d'une DSN.</p>
+      <p>Ils sont donnés à titre indicatif, à partir des seules données que vous saisissez ou importez. Le simulateur ne les contrôle pas et ne détecte pas toutes les situations particulières.</p>
+      <p>Le simulateur et la matrice ne sont ni un logiciel de paie, ni un audit, ni une consultation juridique. Les règles sont relues à la date indiquée : la loi, la doctrine et les paramètres peuvent changer ensuite.</p>
+      <p>Dans les limites permises par la loi, ComplyDB, éditeur d'ACOMPIA, n'est pas responsable des décisions prises sur la seule base de ces résultats.</p>
+    </div>
   </div>
 </section>
 
@@ -550,7 +642,13 @@ footer a{color:var(--grey)}
           <tr><td>Heures supplémentaires</td><td>Nombre d'heures multiplié par le SMIC horaire, sans majoration.</td><td>BOSS, § 650</td></tr>
           <tr><td>Absence</td><td>SMIC corrigé du rapport entre la rémunération due et celle qui aurait été due.</td><td>BOSS, § 710 et 770</td></tr>
           <tr><td>Régularisation progressive</td><td>Calcul sur les cumuls, moins les réductions déjà appliquées.</td><td>BOSS, § 1140</td></tr>
-          <tr><td>Plafond du montant</td><td>En règle générale, la réduction ne peut pas dépasser les cotisations et contributions entrant dans son champ et effectivement dues, appréciées sur l'année. Le comparateur le rappelle, sans le recalculer.</td><td>Article D. 241-11 du code de la sécurité sociale</td></tr>
+          <tr><td>Heures structurelles et absence</td><td>Les heures structurelles sont corrigées de l'absence, les heures ponctuelles non.</td><td>BOSS, § 760 et 810</td></tr>
+          <tr><td>Prime de partage de la valeur</td><td>Ajoutée à la rémunération.</td><td>Article L. 241-13, III. BOSS, allègements généraux</td></tr>
+          <tr><td>Caisse de congés payés</td><td>Coefficient multiplié par 100/90, après le plafond.</td><td>Article D. 241-10, IV. BOSS, § 420 et 430</td></tr>
+          <tr><td>Conducteurs en équivalence</td><td>SMIC multiplié par 45/35 ou 40/35.</td><td>Article D. 241-10, II. BOSS, § 990 et 1000</td></tr>
+          <tr><td>Déduction forfaitaire spécifique</td><td>Réduction limitée à 130 % de celle calculée sans abattement.</td><td>Arrêté du 4 décembre 2019. BOSS, § 190 et 350</td></tr>
+          <tr><td>URSSAF et retraite complémentaire</td><td>Part URSSAF : réduction × (Tmin + Tdelta − 6,01 %) ÷ (Tmin + Tdelta). Le solde va à la retraite complémentaire.</td><td>BOSS, § 1160</td></tr>
+          <tr><td>Plafond du montant</td><td>En règle générale, la réduction ne peut pas dépasser les cotisations et contributions entrant dans son champ et effectivement dues, appréciées sur l'année. Caisse de congés payés : majoré de 100/90, dans la limite des cotisations patronales totales. Le simulateur le rappelle, sans le recalculer.</td><td>Article D. 241-11 du code de la sécurité sociale</td></tr>
         </tbody>
       </table>
     </div>
@@ -566,10 +664,13 @@ footer a{color:var(--grey)}
           <h2>Un écart sur un salarié en cache souvent d'autres.</h2>
           <p>ACOMPIA relit toute la paie, pas un échantillon, et prépare la correction. Voyez-le sur un cas concret, en une vingtaine de minutes.</p>
         </div>
-        <a class="btn" data-cta="comparateur_rgdu_demo" href="https://calendly.com/she-acompia/30min" target="_blank" rel="noopener">Demander une démo <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <div class="boutons">
+          <a class="btn" data-cta="comparateur_rgdu_demo" href="https://calendly.com/she-acompia/30min" target="_blank" rel="noopener">Demander une démo <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn--ghost" href="/assets/matrice-controle-rgdu-2026-v2.xlsx" download data-cta="comparateur_rgdu_matrice_fin">Télécharger la matrice Excel</a>
+        </div>
       </div>
       <div class="links">
-        <a href="/outils/matrice-controle-rgdu/" data-cta="comparateur_rgdu_matrice"><b>Matrice de contrôle RGDU 2026</b><span>Le classeur des neuf contrôles, à télécharger</span></a>
+        <a href="/outils/matrice-controle-rgdu/" data-cta="comparateur_rgdu_matrice"><b>Mode d'emploi de la matrice</b><span>Les neuf contrôles et la régularisation annuelle</span></a>
         <a href="/ressources/rgdu-cas-particuliers-calcul/" data-cta="comparateur_rgdu_guide"><b>Guide des cas particuliers</b><span>Temps partiel, absences, conducteurs, intérim</span></a>
         <a href="/ressources/reduction-generale-cotisations-patronales/" data-cta="comparateur_rgdu_article"><b>La réduction générale en 2026</b><span>Ce qui a changé au 1er janvier</span></a>
       </div>
@@ -592,199 +693,8 @@ footer a{color:var(--grey)}
 
 <script src="/js/site-2026-11-entete.js?v=2026-11-11" defer></script>
 <script src="/js/config.js"></script>
-<script src="/js/rgdu-comparateur.js"></script>
-<script>
-(function(){
-  'use strict';
-  var d=document, R=window.RGDU;
-  if(!R) return;
-
-  /* Mesure : jamais aucune valeur saisie, seulement l'état et le sens. */
-  function cap(n,p){ if(window.posthog&&posthog.capture) posthog.capture(n,p||{}); }
-  d.querySelectorAll('[data-cta]').forEach(function(a){a.addEventListener('click',function(){cap('cta_clique',{place:a.getAttribute('data-cta')})})});
-  var seen={};
-  window.addEventListener('scroll',function(){
-    var max=d.documentElement.scrollHeight-window.innerHeight; if(max<=0) return;
-    var pct=window.scrollY/max*100;
-    [25,50,75,100].forEach(function(s){ if(pct>=s-0.5&&!seen[s]){seen[s]=1;cap('scroll_atteint',{seuil:s})} });
-    var n=d.getElementById('nav');if(n)n.classList.toggle('is-stuck',window.scrollY>8);
-  },{passive:true});
-
-  function euro(x){ return x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'; }
-  function coef(x){ return x.toLocaleString('fr-FR',{minimumFractionDigits:4,maximumFractionDigits:4}); }
-  function exact(x){ return x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:6})+' €'; }
-  function signe(x){ return (x>0?'+ ':x<0?'− ':'')+euro(Math.abs(x)); }
-  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
-  function val(id){ var v=d.getElementById(id).value.trim(); return v===''?undefined:R.lireNombre(v); }
-  function liste(items,cls){ return '<ul class="'+cls+'">'+items.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'; }
-
-  var LIENS='<p class="res-note">La <a href="/outils/matrice-controle-rgdu/">matrice de contrôle RGDU</a> et le <a href="/ressources/rgdu-cas-particuliers-calcul/">guide des cas particuliers</a> permettent d\'approfondir certains de ces cas.</p>';
-
-  /* ---------- Onglets ---------- */
-  var tabs=[d.getElementById('tab-un'),d.getElementById('tab-lot')], pans=[d.getElementById('pan-un'),d.getElementById('pan-lot')];
-  function onglet(i){ tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i?'true':'false');t.tabIndex=k===i?0:-1;pans[k].hidden=k!==i}); }
-  tabs.forEach(function(t,i){
-    t.addEventListener('click',function(){onglet(i)});
-    t.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var n=1-i;onglet(n);tabs[n].focus()} });
-  });
-
-  /* ---------- Détail et export contre coordonnées ----------
-     La synthèse (concordance ou écart, montants) reste libre. Le détail du calcul, les points à vérifier
-     et l'export du lot s'ouvrent une fois les coordonnées laissées. Seules les coordonnées partent vers
-     le Worker (type « devis » : Notion et notification par e-mail). Aucune donnée de paie n'est transmise. */
-  var CLE='acompia_rgdu_ouvert', resume='', detailEnAttente='';
-  var LOCAL=['127.0.0.1','localhost',''].indexOf(location.hostname)>-1||location.protocol==='file:';
-  function ouvert(){ try{return localStorage.getItem(CLE)==='1'}catch(e){return window.__rgduOuvert===true} }
-  function ouvrir(){ window.__rgduOuvert=true; try{localStorage.setItem(CLE,'1')}catch(e){} }
-  function porte(quoi){
-    var un=quoi==='un';
-    return '<div class="gate" data-gate="'+quoi+'"><h4>'+(un?'Recevez le détail du calcul':'Exportez le lot complet')+'</h4>'
-      +'<p>'+(un?'La synthèse ci-dessus est libre. Le détail s\'ouvre tout de suite, contre vos coordonnées.':'L\'export en CSV s\'ouvre tout de suite, contre vos coordonnées.')+'</p>'
-      +(un?'<ul><li>Les hypothèses retenues : SMIC de référence, plafond, coefficient</li><li>Les points à vérifier dans votre dossier</li><li>Une version à imprimer ou à enregistrer en PDF</li></ul>':'')
-      +'<form class="gate-f" novalidate><label>Prénom et nom<input type="text" name="nom" autocomplete="name" required></label>'
-      +'<label>E-mail professionnel<input type="email" name="email" autocomplete="email" required></label>'
-      +'<label>Cabinet ou entreprise<input type="text" name="societe" autocomplete="organization" required></label>'
-      +'<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
-      +'<p class="gate-err" role="alert" hidden></p>'
-      +'<div class="actions"><button class="btn" type="submit">'+(un?'Voir le détail':'Exporter en CSV')+'</button></div>'
-      +'<p class="gate-rgpd">Vos coordonnées servent à vous recontacter au sujet d\'ACOMPIA. Aucune donnée de paie saisie n\'est transmise. <a href="/politique-confidentialite.html">Confidentialité</a></p></form></div>';
-  }
-  function brancher(zone,suite){
-    var g=zone.querySelector('.gate'); if(!g) return;
-    var fm=g.querySelector('form'), err=g.querySelector('.gate-err'), quoi=g.getAttribute('data-gate');
-    cap('rgdu_porte_vue',{quoi:quoi});
-    fm.addEventListener('submit',function(ev){
-      ev.preventDefault();
-      var nom=fm.nom.value.trim(), email=fm.email.value.trim(), soc=fm.societe.value.trim();
-      if(!nom||!soc||!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){ err.textContent='Renseignez votre nom, un e-mail valide et votre cabinet ou entreprise.'; err.hidden=false; return; }
-      if(fm.website.value){ ouvrir(); suite(); return; }
-      ouvrir(); cap('rgdu_lead',{quoi:quoi});
-      if(!LOCAL&&window.ACOMPIA_CONFIG){
-        fetch(ACOMPIA_CONFIG.workerURL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'devis',data:{
-          name:nom, email:email, audit_type:'Comparateur RGDU — '+(quoi==='un'?'détail du calcul':'export du lot'),
-          message:'Cabinet ou entreprise : '+soc+' | Résultat : '+(quoi==='un'?resume:'lot comparé')+' | Page : '+location.pathname
-        }})}).then(function(x){ if(!x.ok) throw new Error('Worker '+x.status) }).catch(function(){ cap('lead_envoi_echoue',{page:location.pathname}) });
-      }
-      suite();
-    });
-  }
-
-  /* ---------- Un salarié ---------- */
-  var form=d.getElementById('form-un'), res=d.getElementById('res-un'), vide=res.innerHTML;
-  function lire(){
-    var eff=form.querySelector('input[name="fnal"]:checked');
-    var sit=[]; d.querySelectorAll('#situations input:checked').forEach(function(c){sit.push(c.value)});
-    var e={ fnal: eff?eff.value:undefined, heuresHebdo: val('heures'), heuresSup: val('hs'), remuneration: val('remu'),
-            remuDue: val('due'), remuTheorique: val('theo'), forfaitJours: val('forfait'), situations: sit,
-            methode: d.getElementById('prog').checked?'progressive':'mois' };
-    if(e.heuresHebdo===undefined) e.heuresHebdo=NaN;
-    if(e.heuresSup===undefined) e.heuresSup=0;
-    if(e.remuneration===undefined) e.remuneration=NaN;
-    if(e.methode==='progressive'){ e.cumulRemuAnterieur=val('cremu'); e.cumulSmicAnterieur=val('csmic'); e.cumulReductionAnterieure=val('cred'); var dm=/[.,](\d+)\s*€?\s*$/.exec(d.getElementById('csmic').value); e.cumulSmicDecimales=dm?dm[1].length:0; }
-    return e;
-  }
-  function afficher(e){
-    var r=R.calculerMois(e), html='';
-    if(r.etat==='incomplet'){
-      html='<span class="badge b-wa"><i></i>Calcul incomplet</span><h3>Il manque une donnée.</h3><p class="say">Le comparateur ne calcule rien tant que ces données ne sont pas saisies, en chiffres.</p>'+liste(r.manques,'pts');
-      cap('rgdu_comparaison',{etat:'incomplet'});
-    } else if(r.etat==='hors_perimetre'){
-      html='<span class="badge b-n"><i></i>Hors périmètre</span><h3>Ce cas sort du comparateur.</h3><p class="say">Aucun montant n\'est affiché, pour ne pas vous donner un chiffre faux.</p>'+liste(r.raisons,'pts')+LIENS;
-      cap('rgdu_comparaison',{etat:'hors_perimetre'});
-    } else {
-      var paie=val('paie'), c=paie===undefined?{etat:'sans_objet'}:R.comparer(r,paie);
-      var badge,titre,dire,cls='';
-      if(c.etat==='incomplet'){ badge='<span class="badge b-wa"><i></i>Montant de paie illisible</span>'; titre='Voici le recalcul.'; dire='Le montant de la réduction en paie n\'a pas pu être lu.'; }
-      else if(c.etat!=='compare'){ badge='<span class="badge b-n"><i></i>Recalcul seul</span>'; titre='Voici le recalcul du mois.'; dire='Saisissez la réduction portée en paie pour voir l\'écart.'; }
-      else if(c.sens==='aucun'){ badge='<span class="badge b-ok"><i></i>Aucun écart</span>'; titre='Votre paie concorde avec le recalcul.'; dire=(c.ecart===0?'Le montant porté en paie est celui que donne le calcul du mois.':'Un centime sépare la paie du recalcul. Les articles D. 241-7 à D. 241-11 ne fixent pas l\'arrondi du montant : le comparateur ne compte pas un centime d\'écart.'); cls='calm'; }
-      else if(c.sens==='base'){ badge='<span class="badge b-n"><i></i>Compatible avec une autre base mensuelle</span>'; titre='Le montant en paie est compatible avec une autre base mensuelle.'; dire=(c.concordeAvec.code==='1823_03'?'Il est compatible avec la base mensuelle arrondie de 1 823,03 € que présente le BOSS. Cette concordance ne suffit pas à valider la paie.':'Il est compatible avec une base de '+esc(c.concordeAvec.libelle)+'. La base réellement utilisée par votre logiciel reste à vérifier.'); }
-      else if(c.sens==='paie_superieure'){ badge='<span class="badge b-ko"><i></i>Écart à examiner</span>'; titre='La paie applique plus que le recalcul.'; dire='La réduction en paie dépasse le recalcul du mois. Cherchez d\'où vient la différence avant la prochaine paie.'; cls='hot'; }
-      else { badge='<span class="badge b-wa"><i></i>Écart à examiner</span>'; titre='La paie applique moins que le recalcul.'; dire='La réduction en paie est inférieure au recalcul du mois. Voyez les points à vérifier.'; cls='hot'; }
-      var det='';
-      html=badge+'<h3>'+titre+'</h3><p class="say">'+dire+'</p>';
-      html+='<div class="kpis"><div><small>Recalcul, avant plafond</small><b>'+euro(r.reduction)+'</b></div><div><small>Réduction en paie</small><b>'+(c.etat==='compare'?euro(c.montantPaie):'non saisie')+'</b></div><div class="'+cls+'"><small>Écart</small><b>'+(c.etat==='compare'?signe(c.ecart):'·')+'</b></div></div>';
-      det+='<p class="sub">Hypothèses retenues</p><dl class="hyp">';
-      det+='<dt>Méthode</dt><dd>'+(r.methode==='progressive'?'Régularisation progressive':'Mois isolé')+'</dd>';
-      det+='<dt>SMIC de référence du mois</dt><dd>'+euro(r.smicReference)+'</dd>';
-      if(Math.abs(r.smicReferenceExact-r.smicReference)>1e-9) det+='<dt>Valeur à six décimales, à reporter dans vos cumuls</dt><dd>'+exact(r.smicReferenceExact)+'</dd>';
-      if(r.prorata<1) det+='<dt>Prorata temps partiel</dt><dd>'+(r.prorata*100).toLocaleString('fr-FR',{maximumFractionDigits:2})+' %</dd>';
-      if(r.rapportAbsence<1) det+='<dt>Rapport de correction pour absence</dt><dd>'+r.rapportAbsence.toLocaleString('fr-FR',{minimumFractionDigits:6,maximumFractionDigits:6})+'</dd>';
-      if(r.majorationHeures>0) det+='<dt>dont heures supplémentaires ou complémentaires</dt><dd>'+euro(r.majorationHeures)+'</dd>';
-      if(r.methode==='progressive'){
-        det+='<dt>Rémunération cumulée</dt><dd>'+euro(r.cumulRemuneration)+'</dd><dt>SMIC de référence cumulé</dt><dd>'+(Math.abs(r.cumulSmicReferenceExact-r.cumulSmicReference)>1e-9?exact(r.cumulSmicReferenceExact):euro(r.cumulSmicReference))+'</dd><dt>Réduction cumulée recalculée</dt><dd>'+euro(r.reductionCumulee)+'</dd>';
-      }
-      det+='<dt>Plafond (3 SMIC de référence)</dt><dd>'+euro(r.plafondIndividuel)+'</dd>';
-      det+='<dt>Rémunération sous le plafond</dt><dd>'+(r.eligible?'Oui':(r.methode==='progressive'?'Non, droit cumulé nul':'Non, réduction nulle'))+'</dd>';
-      det+='<dt>Tdelta</dt><dd>'+coef(r.tdelta)+'</dd>';
-      det+='<dt>Coefficient'+(r.methode==='progressive'?' sur le cumul':'')+'</dt><dd>'+coef(r.coefficient)+'</dd></dl>';
-      det+='<p class="res-note" style="margin-top:12px">Montant arrondi au centime. Les articles D. 241-7 à D. 241-11 ne fixent pas cet arrondi.</p>';
-      var pts=R.pointsAVerifier(r,c,e);
-      if(pts.length) det+='<p class="sub">Points à vérifier</p>'+liste(pts,'pts');
-      var prov='<p class="res-note">Simulation provisoire du mois. Elle ne valide ni le droit annuel ni la paie régularisée : la régularisation peut modifier le montant définitif. Cet outil ne remplace pas la vérification par votre gestionnaire.</p>';
-      resume=(c.etat==='compare'?(c.sens==='aucun'?'aucun écart':c.sens==='base'?'compatible avec une autre base mensuelle':c.sens==='paie_superieure'?'écart, la paie applique plus':'écart, la paie applique moins'):'recalcul seul')+' ('+(r.methode==='progressive'?'régularisation progressive':'mois isolé')+')';
-      if(ouvert()){ html+=det+prov+'<div class="actions" style="margin-top:18px"><button class="btn btn--ghost" type="button" id="imprimer">Imprimer ou enregistrer en PDF</button></div>'; }
-      else { html+=porte('un')+prov; detailEnAttente=det; }
-      cap('rgdu_comparaison',{etat:'calcule',methode:r.methode,sens:c.sens||'sans_comparaison'});
-    }
-    res.innerHTML=html;
-    brancher(res,function(){afficher(e)});
-    var bi=d.getElementById('imprimer'); if(bi) bi.addEventListener('click',function(){cap('rgdu_impression',{});window.print()});
-    if(window.matchMedia('(max-width:980px)').matches) res.scrollIntoView({behavior:'smooth',block:'start'});
-  }
-  form.addEventListener('submit',function(ev){ev.preventDefault();afficher(lire())});
-  form.addEventListener('reset',function(){res.innerHTML=vide});
-  d.getElementById('exemple-un').addEventListener('click',function(){
-    form.reset();
-    form.querySelector('input[value="fnal010"]').checked=true;
-    d.getElementById('heures').value='28'; d.getElementById('hs').value='8';
-    d.getElementById('remu').value='1 691,73'; d.getElementById('paie').value='633,38';
-    afficher(lire());
-  });
-
-  /* ---------- Lot ---------- */
-  var zone=d.getElementById('lot'), sortie=d.getElementById('res-lot'), bcsv=d.getElementById('csv'), dernier=null;
-  var PILL={aucun:'b-ok',base:'b-n',paie_superieure:'b-ko',paie_inferieure:'b-wa'};
-  function lot(){
-    var eff=d.querySelector('input[name="fnal-lot"]:checked');
-    var L=R.analyserLot(zone.value,{fnal:eff?eff.value:undefined,confirmeOrdinaire:d.getElementById('lot-ok').checked});
-    dernier=L; bcsv.disabled=!L.length;
-    if(!L.length){ sortie.innerHTML='<p class="res-note">Aucune ligne à comparer. Collez au moins une ligne de cinq colonnes.</p>'; return; }
-    var n={ok:0,ecart:0,autre:0}, h='<div class="tbl-wrap"><table><thead><tr><th>Identifiant</th><th>Rémunération</th><th>SMIC de réf.</th><th>Coefficient</th><th>Recalcul</th><th>En paie</th><th>Écart</th><th>Lecture</th></tr></thead><tbody>';
-    L.forEach(function(l){
-      var r=l.resultat,c=l.comparaison;
-      if(r.etat!=='calcule'){
-        n.autre++;
-        h+='<tr><td>'+esc(l.identifiant)+'</td><td colspan="6" style="text-align:left"><span class="pill '+(r.etat==='incomplet'?'b-wa':'b-n')+'">'+R.LIBELLES_ETAT[r.etat]+'</span></td><td>'+esc((r.manques||r.raisons||[]).join(' '))+'</td></tr>';
-      } else {
-        var comp=c.etat==='compare';
-        if(comp&&c.sens==='aucun') n.ok++; else if(comp) n.ecart++; else n.autre++;
-        h+='<tr><td>'+esc(l.identifiant)+'</td><td>'+euro(r.remuneration)+'</td><td>'+euro(r.smicReference)+'</td><td>'+coef(r.coefficient)+'</td><td>'+euro(r.reduction)+'</td><td>'+(comp?euro(c.montantPaie):'·')+'</td><td>'+(comp?signe(c.ecart):'·')+'</td><td>'+(comp?'<span class="pill '+PILL[c.sens]+'">'+R.LIBELLES_SENS[c.sens]+'</span>':'<span class="pill b-wa">Réduction en paie illisible</span>')+'</td></tr>';
-      }
-    });
-    h+='</tbody></table></div><div class="lot-sum"><span>'+L.length+' ligne'+(L.length>1?'s':'')+'</span><span style="color:var(--ok)">'+n.ok+' sans écart</span><span style="color:var(--ko)">'+n.ecart+' avec écart</span><span style="color:var(--grey)">'+n.autre+' non comparée'+(n.autre>1?'s':'')+'</span></div>';
-    h+='<p class="res-note">Les montants recalculés s\'entendent avant plafonnement aux cotisations effectivement dues sur l\'année. Ils sont arrondis au centime, et un centime d\'écart n\'est pas compté. Un écart se lit salarié par salarié. Reprenez les lignes en écart dans l\'onglet « Un salarié » pour voir les hypothèses et les points à vérifier.</p>';
-    sortie.innerHTML=h;
-    cap('rgdu_lot',{lignes:L.length<=10?'1-10':L.length<=50?'11-50':'51+',avec_ecart:n.ecart>0});
-  }
-  d.getElementById('go-lot').addEventListener('click',lot);
-  d.getElementById('exemple-lot').addEventListener('click',function(){
-    d.querySelector('input[name="fnal-lot"][value="fnal010"]').checked=true;
-    d.getElementById('lot-ok').checked=true;
-    zone.value='Identifiant;Heures hebdo;Heures sup;Rémunération;Réduction en paie\nA01;35;0;2 200,00;538,56\nA02;28;8;1 691,73;633,38\nA03;35;10;2 650,00;430,00\nA04;17,5;0;4 000,00;0,00\nA05;39;0;2 500,00;300,00';
-    lot();
-  });
-  bcsv.addEventListener('click',function exporter(){
-    if(!dernier||!dernier.length) return;
-    if(!ouvert()){
-      if(!sortie.querySelector('.gate')){ sortie.insertAdjacentHTML('beforeend',porte('lot')); brancher(sortie,function(){ var g=sortie.querySelector('.gate'); if(g) g.remove(); exporter(); }); }
-      sortie.querySelector('.gate').scrollIntoView({behavior:'smooth',block:'center'}); return;
-    }
-    var blob=new Blob([R.versCsv(dernier)],{type:'text/csv;charset=utf-8'}), a=d.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download='comparaison-rgdu.csv'; d.body.appendChild(a); a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
-    cap('rgdu_export',{});
-  });
-})();
-</script>
+<script src="/js/rgdu-comparateur.js?v=2026-12-08g"></script>
+<script src="/js/rgdu-simulateur.js?v=2026-12-08g"></script>
+<script src="/js/rgdu-simulateur-page.js?v=2026-12-08g"></script>
 </body>
 </html>
