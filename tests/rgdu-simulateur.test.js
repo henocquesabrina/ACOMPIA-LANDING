@@ -317,3 +317,13 @@ test('fichier : les matricules 01 et 1 sont admis dans deux sociétés différen
   const t = S.lireTableau(S.lireTexte('Société;Matricule;Rémunération brute hors PPV\nA;01;2000\nB;1;2000\n'));
   assert.equal(t.erreur, undefined);
 });
+
+test('fichier : une société vide est refusée quand la colonne existe', () => {
+  const t = S.lireTableau(S.lireTexte('Société;Matricule;Mois;Rémunération brute hors PPV\nA;01;janvier;2000\n;01;février;5000\n'));
+  assert.match(t.erreur, /société vide/);
+});
+
+test('fichier : un forfait jours à zéro ne dispense pas de la durée hebdomadaire', () => {
+  const t = S.lireTableau(S.lireTexte('Matricule;Heures hebdo;Forfait jours;Rémunération brute hors PPV\n01;;0;2000\n'));
+  assert.equal([...S.controlerFichier(t, { fnal: 'fnal010' }).resultats][0].etat, 'incomplet');
+});

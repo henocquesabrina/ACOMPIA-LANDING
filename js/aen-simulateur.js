@@ -156,6 +156,8 @@ function rendre(step){
   h += '</div>';
   corps.innerHTML = h;
   corps.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    /* Le coût de location change de contenu selon que le carburant est compris ou non : on le redemande. */
+    if(step.id==='carburant' && etat.carburant!==b.dataset.v) etat.coutLocation = null;
     etat[step.id] = b.dataset.v;
     repondre();
   }));
@@ -354,7 +356,7 @@ function rendreResultat(r){
   h += '<div class="res-ligne tot"><span class="l">Assiette retenue</span><span class="v">'+fmt(m)+'</span></div>';
   h += '</div>';
 
-  h += '<div class="res-expo">En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : jusqu\'à <b>'+fmt(expo)+'</b> d\'assiette pourraient être réintégrés si l\'avantage n\'a pas été déclaré, hors majorations de redressement.</div>';
+  h += '<div class="res-expo">En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : à ce rythme, environ <b>'+fmt(expo)+'</b> d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations de redressement. Simple projection : les montants varient d\'une année à l\'autre.</div>';
   (r.alertes||[]).forEach(a=>{ h += '<div class="res-alerte-ind">'+a+'</div>'; });
 
   /* HOOK réel : comparaison forfait / réel accessible à la demande */
@@ -362,10 +364,10 @@ function rendreResultat(r){
     '<button class="reel-toggle" id="reel-toggle" type="button"><span class="rt-txt"><b>Pourriez-vous payer moins au réel ?</b><span>L\'employeur peut choisir entre le forfait et le réel. Comparez en 4 chiffres.</span></span><span class="rt-chevron">▾</span></button>'+
     '<div class="reel-panel">'+
       '<div class="reel-champs">'+
-        '<div class="rc"><label for="km-total">Kilométrage annuel total</label><input type="text" inputmode="numeric" id="km-total" placeholder="25 000"></div>'+
-        '<div class="rc"><label for="km-prive">Kilométrage à titre privé</label><input type="text" inputmode="numeric" id="km-prive" placeholder="8 000"></div>'+
-        '<div class="rc full"><label for="cout-reel">Coût annuel réel (amortissement ou loyers, assurance, entretien, hors carburant)</label><input type="text" inputmode="decimal" id="cout-reel" placeholder="7 400"></div>'+
-        '<div class="rc full"><label for="carb-prive">Carburant payé par l\'employeur pour l\'usage privé (réel annuel)</label><input type="text" inputmode="decimal" id="carb-prive" placeholder="0"></div>'+
+        '<div class="rc"><label for="km-total">Kilométrage total'+(r.prorataMois<12?' sur les '+r.prorataMois+' mois':' de l\'année')+'</label><input type="text" inputmode="numeric" id="km-total" placeholder="25 000"></div>'+
+        '<div class="rc"><label for="km-prive">Kilométrage à titre privé, même période</label><input type="text" inputmode="numeric" id="km-prive" placeholder="8 000"></div>'+
+        '<div class="rc full"><label for="cout-reel">Coût réel'+(r.prorataMois<12?' sur les '+r.prorataMois+' mois':' de l\'année')+' (amortissement ou loyers, assurance, entretien, hors carburant)</label><input type="text" inputmode="decimal" id="cout-reel" placeholder="7 400"></div>'+
+        '<div class="rc full"><label for="carb-prive">Carburant payé par l\'employeur pour l\'usage privé, même période</label><input type="text" inputmode="decimal" id="carb-prive" placeholder="0"></div>'+
       '</div>'+
       '<p class="comp-attente" id="comp-attente">Renseignez vos données pour comparer.</p>'+
       '<div class="comp-resultat" id="comp-resultat">'+
@@ -433,8 +435,8 @@ function majComparateur(){
   }
   attente.style.display='none'; resDiv.classList.add('visible');
   const mois = dernierEtat.prorata ?? 12;
+  /* Les quatre chiffres portent sur la période de mise à disposition (BOSS, § 740) : pas de second prorata. */
   let reel = Math.round(coutReel * (kmP / 100) / (kmT / 100)) + carbP;
-  if(mois < 12) reel = Math.round(reel * mois / 12);
   const elecEligible = dernierEtat.energie === 'electrique' && dernierEtat.periode === 'post' && dernierEtat.ecoscore === 'oui';
   if(elecEligible){
     const plafondReel = Math.round(BAREME.constantes[BAREME.annee].plafondElecReelNouveau * mois / 12);
@@ -511,12 +513,12 @@ function afficherRapport(f){
   const regles = [];
   regles.push(['Barème', (etat.periode==='post'?'Barème renforcé applicable aux mises à disposition à compter du 1er février 2025 (arrêté du 25 février 2025, art. 3, III, B).':'Ancien barème, conservé pour les mises à disposition antérieures au 1er février 2025 (art. 3, III, A).')]);
   regles.push(['Méthode', (etat.mode==='achat'?'Véhicule acheté par l\'entreprise : taux appliqué au prix d\'achat TTC.':'Véhicule loué : taux appliqué au coût annuel de la location, plafonné à la règle achat si elle est plus favorable.')]);
-  regles.push(['Taux retenu', r.taux + ' % ' + (etat.age==='ancien'?'(véhicule de plus de 5 ans)':'(véhicule de 5 ans ou moins)') + (etat.carburant==='oui'&&etat.energie!=='electrique'?', carburant pris en charge':'') + '.']);
+  regles.push(['Taux retenu', r.taux + ' % ' + (etat.mode!=='achat'?'':etat.age==='ancien'?'(véhicule de plus de 5 ans)':'(véhicule de 5 ans ou moins)') + (etat.carburant==='oui'&&etat.energie!=='electrique'?', carburant pris en charge':'') + '.']);
   if(etat.energie==='electrique'){
     if(etat.ecoscore==='oui') regles.push(['Abattement électrique','Véhicule 100 % électrique éligible à l\'éco-score : abattement de 70 % sur l\'évaluation, plafonné à 4 641,60 € en 2026, jusqu\'au 31 décembre 2027 (art. 3, III, D ; BOSS § 910).']);
     else regles.push(['Abattement électrique','Abattement de 70 % non appliqué, faute d\'éco-score confirmé. Il ouvrira droit à l\'abattement dès l\'inscription du véhicule sur la liste ADEME.']);
   }
-  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation. Il fixe le taux applicable.']);
+  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation. Il fixe le taux d\'un véhicule acheté. Pour un véhicule loué, il ne joue que sur le plafond.']);
   if(etat.participation>0) regles.push(['Participation','La participation du salarié vient en déduction de l\'évaluation, dans la limite de son montant.']);
 
   const bloc = (titre, corps)=>'<div class="rapport-section"><h3>'+titre+'</h3>'+corps+'</div>';
@@ -552,7 +554,7 @@ function afficherRapport(f){
           '<div class="rapport-tuile"><div class="lab">Assiette à réintégrer, par an</div><div class="num">'+fmt(m)+'</div></div>'+
           '<div class="rapport-tuile"><div class="lab">Cotisations patronales estimées (45 %)</div><div class="num">'+fmt(cotis)+'</div></div>'+
         '</div>'+
-        '<p class="rapport-p">Soit '+fmtMois(m, r.prorataMois)+' d\'assiette par mois. En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : jusqu\'à '+fmt(m*3)+' d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations.</p>'
+        '<p class="rapport-p">Soit '+fmtMois(m, r.prorataMois)+' d\'assiette par mois. En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : à ce rythme, environ '+fmt(m*3)+' d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations. Simple projection.</p>'
       )+
       bloc('Détail du calcul au forfait', detailLignes)+
       ((r.alertes||[]).length ? bloc('Points d\'attention', r.alertes.map(x=>'<p class="rapport-p">'+x+'</p>').join('')) : '')+

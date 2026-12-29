@@ -296,7 +296,9 @@
       });
       if (!l.identifiant) return { erreur: 'Ligne ' + (i + 1) + ' : matricule vide. Chaque ligne doit en porter un.' };
       /* Colonne de durée présente mais cellule vide : on ne suppose pas un temps plein (BOSS, § 670). */
-      if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined && l.forfaitJours === undefined) l.dureeVide = true;
+      if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined && !(l.forfaitJours > 0)) l.dureeVide = true;
+      /* Colonne société présente : une cellule vide mélangerait deux employeurs (BOSS, § 1070). */
+      if (carte.societe !== undefined && !l.societe) return { erreur: 'Ligne ' + (i + 1) + ' : société vide. Quand la colonne existe, chaque ligne doit la renseigner. Rien n\'a été contrôlé.' };
       lignes.push(l);
     }
     var formes = {};

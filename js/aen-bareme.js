@@ -154,7 +154,7 @@ function calculer(etat) {
   const prorata = etat.prorata ?? 12;
 
   function appliquerAbattement(m) {
-    const brut = Math.round(m * 70 / 100);
+    const brut = m * 70 / 100;
     const plafond = Math.round(BAREME.constantes[BAREME.annee].plafondElecNouveau * prorata / 12);
     const abatt = Math.min(brut, plafond);
     return { abatt, plafonne: brut > plafond, plafond };
@@ -172,7 +172,7 @@ function calculer(etat) {
     if (avecAbatt) {
       const { abatt, plafonne, plafond } = appliquerAbattement(m);
       ls.push({ lib: 'Abattement véhicule électrique (70 %' + (plafonne ? ', plafonné' : '') + ')',
-        formule: 'min(70 % × ' + fmt(Math.round(m)) + ' ; ' + fmt(plafond) + ')', mnt: -abatt, negatif: true });
+        formule: 'min(70 % × ' + fmt(Math.round(m)) + ' ; ' + fmt(plafond) + ')', mnt: -Math.round(abatt), negatif: true });
       mF = m - abatt;
     }
     /* Arrondi unique du forfait retenu, avant la participation du salarié. */

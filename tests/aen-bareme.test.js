@@ -158,3 +158,8 @@ test('location : prix du loueur seul, la limite de 30 % non contrôlée est sign
   const r = avec({ mode: 'location', prixAchat: null, coutLocation: 900000, prixLoueur: 2000000 });
   assert.ok(r.alertes.some(a => a.includes('limite de 30 %')));
 });
+
+test('arrondi électrique : l\'abattement n\'est pas arrondi avant le forfait', () => {
+  // 30 001,07 € × 15 % × 30 % = 1 350,04815 € -> 1 350,00 €
+  assert.equal(montantDe(avec({ prixAchat: 3000107, energie: 'electrique', ecoscore: 'oui' })), 135000);
+});
