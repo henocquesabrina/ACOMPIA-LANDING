@@ -306,3 +306,14 @@ test('fichier : une durée hebdomadaire vide n\'est pas comptée 35 heures', () 
   assert.match(r1.detail, /Durée hebdomadaire vide/);
   assert.equal(r2.etat, 'calcule');
 });
+
+test('fichier : un forfait jours sans durée hebdomadaire reste calculé', () => {
+  const t = S.lireTableau(S.lireTexte('Matricule;Heures hebdo;Forfait jours;Rémunération brute hors PPV\n01;;218;3000\n'));
+  const s = S.controlerFichier(t, { fnal: 'fnal010' });
+  assert.equal([...s.resultats][0].etat, 'calcule');
+});
+
+test('fichier : les matricules 01 et 1 sont admis dans deux sociétés différentes', () => {
+  const t = S.lireTableau(S.lireTexte('Société;Matricule;Rémunération brute hors PPV\nA;01;2000\nB;1;2000\n'));
+  assert.equal(t.erreur, undefined);
+});

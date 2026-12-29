@@ -116,7 +116,7 @@ test('moisEntames compte les mois entamés, bornés à 12', () => {
 test('arrondi : le forfait est arrondi à la dizaine de centimes (arrêté, art. 8)', () => {
   // 15 % de 33 333,33 € = 4 999,9995 € -> 5 000,00 € ; 15 % de 31 111,11 € = 4 666,6665 € -> 4 666,70 €
   assert.equal(montantDe(avec({ prixAchat: 3111111 })), 466670);
-  // prorata 7/12 de 4 666,70 € = 2 722,24 € -> 2 722,20 €
+  // un seul arrondi, à la fin : 4 666,6665 € × 7/12 = 2 722,2221 € -> 2 722,20 €
   assert.equal(montantDe(avec({ prixAchat: 3111111, prorata: 7 })), 272220);
 });
 
@@ -135,7 +135,26 @@ test('location : le rabais du loueur est limité à 30 % du prix constructeur', 
 });
 
 test('hybride : l\'alerte sur l\'électricité privée s\'affiche même sans carburant pris en charge', () => {
-  assert.ok(avec({ energie: 'hybride', carburant: 'non' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
-  assert.ok(avec({ energie: 'hybride', carburant: 'oui' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
-  assert.ok(!avec({ energie: 'thermique' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
+  assert.ok(avec({ energie: 'hybride', carburant: 'non' }).alertes.some(a => a.includes('hybride rechargeable')));
+  assert.ok(avec({ energie: 'hybride', carburant: 'oui' }).alertes.some(a => a.includes('hybride rechargeable')));
+  assert.ok(!avec({ energie: 'thermique' }).alertes.some(a => a.includes('hybride rechargeable')));
+});
+
+test('arrondi : un seul arrondi, après prorata et abattement', () => {
+  // 30 000,34 € × 15 % × 6/12 = 2 250,0255 € -> 2 250,00 € (et non 2 250,10 €)
+  assert.equal(montantDe(avec({ prixAchat: 3000034, prorata: 6 })), 225000);
+  // électrique 30 001 € : 4 500,15 € − 70 % = 1 350,045 € -> 1 350,00 €
+  assert.equal(montantDe(avec({ prixAchat: 3000100, energie: 'electrique', ecoscore: 'oui' })), 135000);
+});
+
+test('éco-score inconnu : l\'alerte « avantage nul » suit le montant affiché', () => {
+  const r = avec({ energie: 'electrique', ecoscore: 'nsp', participation: 150000 });
+  assert.equal(r.double.sans.montant, 300000);
+  assert.equal(r.double.avec.montant, 0);
+  assert.ok(!r.alertes.some(a => a.includes('avantage en nature est nul')));
+});
+
+test('location : prix du loueur seul, la limite de 30 % non contrôlée est signalée', () => {
+  const r = avec({ mode: 'location', prixAchat: null, coutLocation: 900000, prixLoueur: 2000000 });
+  assert.ok(r.alertes.some(a => a.includes('limite de 30 %')));
 });

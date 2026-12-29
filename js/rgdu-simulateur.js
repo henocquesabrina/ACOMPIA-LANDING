@@ -296,12 +296,12 @@
       });
       if (!l.identifiant) return { erreur: 'Ligne ' + (i + 1) + ' : matricule vide. Chaque ligne doit en porter un.' };
       /* Colonne de durée présente mais cellule vide : on ne suppose pas un temps plein (BOSS, § 670). */
-      if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined) l.dureeVide = true;
+      if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined && l.forfaitJours === undefined) l.dureeVide = true;
       lignes.push(l);
     }
     var formes = {};
     for (var q = 0; q < lignes.length; q++) {
-      var brut = lignes[q].identifiant, cle = '$' + (/^\d+$/.test(brut) ? brut.replace(/^0+(?=\d)/, '') : brut);
+      var brut = lignes[q].identifiant, cle = '$' + (lignes[q].societe || '') + '|' + (/^\d+$/.test(brut) ? brut.replace(/^0+(?=\d)/, '') : brut);
       if (formes[cle] !== undefined && formes[cle] !== brut) return { erreur: 'Un même matricule est écrit de deux façons : « ' + formes[cle] + ' » et « ' + brut + ' ». Harmonisez la colonne.' };
       formes[cle] = brut;
     }

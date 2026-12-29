@@ -81,6 +81,7 @@ let dernierResultat = null, dernierEtat = null, dernierForfait = null, dernierRe
 function etapesApplicables(){ return STEPS.filter(st=>st.applies(etat)); }
 
 function ouvrirModale(){ neuf(); parcours=[]; etapesVues=new Set(); dernierReel=null;
+  btnSuivant.onclick = repondre; btnRetour.onclick = retourWizard;
   capturerEvenement('aen_ouvert');
   overlay.classList.add('open'); document.body.style.overflow='hidden'; aller(STEPS[0]);
   /* A11Y : le focus entre dans le dialogue */
@@ -165,7 +166,7 @@ function rendreMontant(){
   const carb = loc && etat.energie!=='electrique' && etat.carburant==='oui';
   btnSuivant.hidden = false; btnSuivant.textContent = 'Voir mon résultat';
   const aideLoc = carb
-    ? 'Loyers de l\'année, entretien, assurance et carburant compris. Le forfait avec carburant porte sur tout le carburant payé par l\'entreprise, professionnel et privé (BOSS, § 880).'
+    ? 'Loyers de l\'année, entretien, assurance et carburant compris. Le forfait avec carburant porte sur tout le carburant payé par l\'entreprise, professionnel et privé (BOSS, § 850 et 880).'
     : 'Loyers de l\'année, entretien et assurance compris.';
   const champ = (id, lib, aide, ph, suf, mode)=>
     '<div class="champ champ--fin"><label class="aide" for="'+id+'"><b>'+lib+'</b>'+(aide?' '+aide:'')+'</label>'+
@@ -418,13 +419,15 @@ function majComparateur(){
   const kmT = parseMontant(document.getElementById('km-total').value);
   const kmP = parseMontant(document.getElementById('km-prive').value);
   const coutReel = parseMontant(document.getElementById('cout-reel').value);
-  const carbP = parseMontant(document.getElementById('carb-prive').value) || 0;
+  const carbLu = parseMontant(document.getElementById('carb-prive').value);
+  const carbP = carbLu || 0;
   const attente = document.getElementById('comp-attente');
   const resDiv = document.getElementById('comp-resultat');
   const forfait = dernierForfait;
-  if(!kmT || !kmP || !coutReel || !forfait || kmP > kmT){
+  if(!kmT || !kmP || !coutReel || forfait == null || Number.isNaN(carbLu) || kmP > kmT){
     attente.style.display=''; resDiv.classList.remove('visible'); dernierReel = null;
     if(kmP && kmT && kmP > kmT) attente.textContent = 'Le kilométrage privé ne peut pas dépasser le kilométrage total.';
+    else if(Number.isNaN(carbLu)) attente.textContent = 'Carburant : montant illisible.';
     else attente.textContent = 'Renseignez vos données pour comparer.';
     return;
   }
@@ -519,7 +522,7 @@ function afficherRapport(f){
   const bloc = (titre, corps)=>'<div class="rapport-section"><h3>'+titre+'</h3>'+corps+'</div>';
 
   const detailLignes = sortie.lignes.map(l=>
-    '<div class="rapport-regle"><b>'+l.lib+'</b><span>'+(l.formule?l.formule+' = ':'')+(l.mnt<0?'− '+fmt(-l.mnt):fmt(l.mnt))+'</span></div>'
+    '<div class="rapport-regle"><b>'+l.lib+'</b><span>'+(l.mnt<0 ? 'à déduire : '+fmt(-l.mnt)+(l.formule?' ('+l.formule+')':'') : l.arrondi ? fmt(l.mnt)+' ('+l.formule+')' : (l.formule?l.formule+' = ':'')+fmt(l.mnt))+'</span></div>'
   ).join('') + '<div class="rapport-regle"><b>Assiette retenue</b><span>'+fmt(m)+'</span></div>';
 
   let comparaison;
@@ -552,6 +555,7 @@ function afficherRapport(f){
         '<p class="rapport-p">Soit '+fmtMois(m, r.prorataMois)+' d\'assiette par mois. En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : jusqu\'à '+fmt(m*3)+' d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations.</p>'
       )+
       bloc('Détail du calcul au forfait', detailLignes)+
+      ((r.alertes||[]).length ? bloc('Points d\'attention', r.alertes.map(x=>'<p class="rapport-p">'+x+'</p>').join('')) : '')+
       bloc('Forfait ou réel : quelle méthode retenir ?', comparaison)+
       bloc('Règles applicables à votre situation', regles.map(x=>'<div class="rapport-regle"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join(''))+
       bloc('En cas de contrôle URSSAF',
