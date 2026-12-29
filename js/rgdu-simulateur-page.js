@@ -139,7 +139,7 @@
     return e;
   }
   function plafondTexte() {
-    return 'La réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l\'année' + ($('caisse').checked ? ', plafond majoré de 100/90 pour une caisse de congés payés, dans la limite des cotisations patronales totales.' : '.');
+    return 'La réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l\'année' + ($('caisse').checked ? ', plafond majoré de 100/90 pour une caisse de congés payés, dans la limite des cotisations patronales totales.' : '.') + ' Si le taux d\'assurance chômage est minoré par le bonus-malus, la limite est l\'ensemble des cotisations et contributions patronales dues pour le salarié (BOSS, § 340).';
   }
   function pointsBulletin(r, e, ecart) {
     var p = [];
@@ -238,8 +238,8 @@
     }
     var comp = r.ecart !== null, concorde = comp && Math.abs(r.ecart) <= 0.01 * r.mois, base = comp && !concorde ? r.variante : null;
     var h = '<span class="badge ' + (!comp || base ? 'b-n' : concorde ? 'b-ok' : r.ecart > 0 ? 'b-ko' : 'b-wa') + '"><i></i>' + (!comp ? 'Recalcul seul' : concorde ? (r.ecart === 0 ? 'Aucun écart' : 'Écart d\'arrondi') : base ? 'Autre base mensuelle' : 'Écart à examiner') + '</span>';
-    h += '<h3>' + (!comp ? 'Droit calculé jusqu\'à ' + r.dernierMois.toLowerCase() + '.' : concorde ? 'Le cumul de la paie concorde.' : base ? 'L\'écart vient peut-être de la base de ' + base + '.' : r.ecart > 0 ? 'La paie a trop réduit : une reprise est à préparer.' : 'La paie a moins réduit que le recalcul.') + '</h3>';
-    h += '<p class="say">Cumul de ' + r.premierMois.toLowerCase() + ' à ' + r.dernierMois.toLowerCase() + '.' + (comp && !concorde && r.ecart < 0 ? ' Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, ni abattue par anticipation.' : '') + '</p>';
+    h += '<h3>' + (!comp ? 'Droit calculé jusqu\'à ' + r.dernierMois.toLowerCase() + '.' : concorde ? 'Le cumul de la paie concorde.' : base ? 'L\'écart vient peut-être de la base de ' + base + '.' : r.ecart > 0 ? 'La paie a réduit plus que le recalcul sur les cumuls.' : 'La paie a moins réduit que le recalcul.') + '</h3>';
+    h += '<p class="say">Cumul de ' + r.premierMois.toLowerCase() + ' à ' + r.dernierMois.toLowerCase() + '.' + (comp && !concorde && !base && r.ecart > 0 ? ' Si la paie régularise en une fois en fin d\'année, cet écart peut être normal en cours d\'année. Sinon, une reprise est à préparer.' : '') + (comp && !concorde && r.ecart < 0 ? ' Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, ni abattue par anticipation.' : '') + '</p>';
     h += '<div class="kpis"><div><small>Droit sur les cumuls</small><b>' + euro(r.droit) + '</b></div><div><small>Appliqué en paie</small><b>' + (comp ? euro(r.paie) : 'incomplet') + '</b></div><div class="' + (!comp ? '' : concorde ? 'calm' : 'hot') + '"><small>Écart cumulé</small><b>' + (comp ? signe(r.ecart) : '·') + '</b></div></div>';
     h += repartitionHtml(r.repartition);
     var det = '<p class="sub">Mois par mois, en régularisation progressive</p><div class="tbl-wrap"><table><thead><tr><th>Mois</th><th>Brut cumulé</th><th>SMIC cumulé</th><th>Coefficient</th><th>À appliquer, selon la paie</th><th>En paie</th><th>Écart cumulé</th></tr></thead><tbody>'
@@ -360,7 +360,7 @@
     o.debutConfirme = $('lot-entrees').checked;
     var s = S.controlerFichier(t, o);
     dernier = s;
-    var h = '<div class="kpis" style="margin-top:24px"><div><small>Salariés contrôlés</small><b>' + s.total + '</b></div><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : 'calm') + '"><small>Sous le recalcul, avant plafond</small><b>' + euro(s.aVerser) + '</b></div></div>';
+    var h = '<div class="kpis" style="margin-top:24px"><div><small>Salariés ou contrats contrôlés</small><b>' + s.total + '</b></div><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : 'calm') + '"><small>Sous le recalcul, avant plafond</small><b>' + euro(s.aVerser) + '</b></div></div>';
     h += '<p class="lot-sum"><span style="color:var(--ok)">' + s.concordants + ' sans écart</span>' + (s.arrondis ? '<span>' + s.arrondis + ' à l\'arrondi (' + signe(s.totalArrondis) + ', un centime par mois toléré)</span>' : '') + (s.autreBase ? '<span>' + s.autreBase + ' sur une autre base mensuelle</span>' : '') + '<span style="color:var(--ko)">' + s.enEcart + ' avec écart</span><span style="color:var(--grey)">' + s.nonCompares + ' non comparé' + (s.nonCompares > 1 ? 's' : '') + '</span><span style="color:var(--grey)">' + (s.annuel ? 'Régularisation sur les mois du fichier' : 'Mois isolé') + '</span></p>';
     if (rangs.feuilles > 1) h += '<p class="res-note"><strong>Seule la première feuille du classeur a été lue.</strong></p>';
     if (s.aVerser) h += '<p class="res-note">« Sous le recalcul » ne veut pas dire indu : vérifiez le plafond des cotisations dues et un éventuel abattement d\'anticipation de 15 % au plus (BOSS § 1120).</p>';

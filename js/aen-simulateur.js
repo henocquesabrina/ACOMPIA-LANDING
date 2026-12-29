@@ -65,7 +65,7 @@ const STEPS = [
     aide:"Il doit figurer sur la liste ADEME des versions éligibles. Votre loueur ou concessionnaire peut le confirmer.",
     options:[{v:'oui',t:'Oui'},{v:'non',t:'Non'},{v:'nsp',t:'Je ne sais pas',s:'Nous affichons alors le montant le plus prudent'}]},
   { id:'age', applies:s=>qualifie(s)&&(s.mode==='achat'||s.mode==='location'), titre:'Le véhicule a-t-il plus de 5 ans ?',
-    aide:"L'âge se compte depuis la première mise en circulation, et s'apprécie à la mise à disposition au salarié.",
+    aide:"L'âge se compte depuis la première mise en circulation.",
     options:[{v:'jeune',t:'5 ans ou moins'},{v:'ancien',t:'Plus de 5 ans'},{v:'bascule',t:'Il franchit les 5 ans cette année'}]},
   { id:'carburant', applies:s=>qualifie(s)&&s.energie&&s.energie!=='electrique', titre:"L'entreprise prend-elle en charge le carburant des trajets privés ?",
     options:[{v:'non',t:'Non'},{v:'oui',t:'Oui'},{v:'partiel',t:'En partie',s:'Carte plafonnée, prise en charge partielle'}]},
@@ -81,6 +81,7 @@ let dernierResultat = null, dernierEtat = null, dernierForfait = null, dernierRe
 function etapesApplicables(){ return STEPS.filter(st=>st.applies(etat)); }
 
 function ouvrirModale(){ neuf(); parcours=[]; etapesVues=new Set(); dernierReel=null;
+  btnSuivant.onclick = repondre; btnRetour.onclick = retourWizard;
   capturerEvenement('aen_ouvert');
   overlay.classList.add('open'); document.body.style.overflow='hidden'; aller(STEPS[0]);
   /* A11Y : le focus entre dans le dialogue */
@@ -155,6 +156,8 @@ function rendre(step){
   h += '</div>';
   corps.innerHTML = h;
   corps.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    /* Le coût de location change de contenu selon que le carburant est compris ou non : on le redemande. */
+    if((step.id==='carburant' || step.id==='energie') && etat[step.id]!==b.dataset.v) etat.coutLocation = null;
     etat[step.id] = b.dataset.v;
     repondre();
   }));
@@ -162,17 +165,54 @@ function rendre(step){
 
 function rendreMontant(){
   const loc = etat.mode==='location';
+  const carb = loc && etat.energie!=='electrique' && etat.carburant==='oui';
   btnSuivant.hidden = false; btnSuivant.textContent = 'Voir mon résultat';
+  const aideLoc = carb
+    ? 'Loyers de l\'année, entretien, assurance et carburant compris. Le forfait avec carburant porte sur tout le carburant payé par l\'entreprise, professionnel et privé (BOSS, § 850 et 880).'
+    : 'Loyers de l\'année, entretien et assurance compris.';
+  const champ = (id, lib, aide, ph, suf, mode)=>
+    '<div class="champ champ--fin"><label class="aide" for="'+id+'"><b>'+lib+'</b>'+(aide?' '+aide:'')+'</label>'+
+    '<div class="champ-input"><input type="text" inputmode="'+(mode||'decimal')+'" id="'+id+'" placeholder="'+ph+'"><span class="suf">'+suf+'</span></div></div>';
   corps.innerHTML =
     '<h2 class="q-titre">'+(loc?'Coût annuel de la location (TTC)':"Prix d'achat du véhicule (TTC)")+'</h2>'+
-    '<div class="champ"><p class="aide">'+(loc?'Loyers de l\'année, entretien et assurance compris.':'Prix effectivement payé, remises et reprises déduites.')+'</p>'+
-    '<div class="champ-input"><input type="text" inputmode="decimal" id="montant-input" placeholder="'+(loc?'9 600':'38 000')+'" autofocus><span class="suf">€</span></div></div>';
+    '<div class="champ"><p class="aide">'+(loc?aideLoc:'Prix effectivement payé, remises et reprises déduites.')+'</p>'+
+    '<div class="champ-input"><input type="text" inputmode="decimal" id="montant-input" placeholder="'+(loc?'9 600':'38 000')+'" autofocus><span class="suf">€</span></div></div>'+
+    '<h3 class="q-sous-titre">Pour affiner, si cela vous concerne</h3>'+
+    (loc
+      ? champ('loueur-input','Prix d\'achat TTC du véhicule par le loueur.','Sert à plafonner l\'avantage à celui d\'un véhicule acheté.','32 000','€')+
+        champ('catalogue-input','Prix conseillé par le constructeur au début du contrat.','À défaut du prix du loueur, ou pour limiter le rabais à 30 %.','38 000','€')
+      : '')+
+    champ('prorata-input','Nombre de mois de mise à disposition dans l\'année.','Tout mois commencé compte en entier. Laissez vide pour une année complète.','12','mois','numeric')+
+    champ('participation-input','Participation du salarié sur l\'année.','Somme qu\'il verse à l\'entreprise pour l\'usage du véhicule.','0','€')+
+    '<p class="q-erreur" id="montant-erreur" hidden></p>';
   const inp = document.getElementById('montant-input');
-  const val = loc?etat.coutLocation:etat.prixAchat;
-  if(val) inp.value = (val/100).toLocaleString('fr-FR');
-  const sync=()=>{ const c=parseMontant(inp.value); if(loc) etat.coutLocation=c; else etat.prixAchat=c; btnSuivant.disabled = !c || isNaN(c); };
-  inp.addEventListener('input',sync); sync();
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!btnSuivant.disabled) repondre(); });
+  const iLoueur = document.getElementById('loueur-input');
+  const iCat = document.getElementById('catalogue-input');
+  const iPro = document.getElementById('prorata-input');
+  const iPart = document.getElementById('participation-input');
+  const err = document.getElementById('montant-erreur');
+  const remettre = (el, cents)=>{ if(el && cents) el.value = (cents/100).toLocaleString('fr-FR'); };
+  remettre(inp, loc?etat.coutLocation:etat.prixAchat);
+  remettre(iLoueur, etat.prixLoueur); remettre(iCat, etat.prixCatalogue); remettre(iPart, etat.participation);
+  if(etat.prorata && etat.prorata<12) iPro.value = etat.prorata;
+  const sync=()=>{
+    const c=parseMontant(inp.value); if(loc) etat.coutLocation=c; else etat.prixAchat=c;
+    const erreurs=[];
+    const facultatif=(el, nom)=>{ if(!el) return null; const v=parseMontant(el.value); if(Number.isNaN(v)){ erreurs.push(nom+' : montant illisible.'); return null; } return v||null; };
+    etat.prixLoueur = facultatif(iLoueur,'Prix du loueur');
+    etat.prixCatalogue = facultatif(iCat,'Prix constructeur');
+    etat.participation = facultatif(iPart,'Participation') || 0;
+    const m = iPro.value.trim();
+    if(m===''){ etat.prorata = 12; }
+    else if(/^\d{1,2}$/.test(m) && +m>=1 && +m<=12){ etat.prorata = +m; }
+    else { etat.prorata = 12; erreurs.push('Nombre de mois : saisissez un nombre entier de 1 à 12.'); }
+    err.hidden = !erreurs.length; err.textContent = erreurs.join(' ');
+    btnSuivant.disabled = !c || isNaN(c) || erreurs.length>0;
+  };
+  [inp,iLoueur,iCat,iPro,iPart].forEach(el=>{ if(!el) return;
+    el.addEventListener('input',sync);
+    el.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!btnSuivant.disabled) repondre(); }); });
+  sync();
 }
 
 function repondre(){
@@ -246,7 +286,7 @@ const FAIRE = {
                "Sécurisez le traitement en paie pour éviter une régularisation sur les trois dernières années."],
   complexe: ["Faites établir le calcul au cas par cas : quelques centaines d'euros d'assiette peuvent changer selon la méthode retenue.",
              "Documentez la date de mise à disposition et les paramètres du véhicule, ils déterminent le taux.",
-             "Comparez forfait et réel : la méthode la plus basse est admise, à condition de pouvoir la justifier."]
+             "Comparez forfait et réel : l'employeur choisit entre les deux méthodes, à condition de pouvoir justifier celle qu'il retient."]
 };
 
 function rendreAnalyse(r){
@@ -316,18 +356,18 @@ function rendreResultat(r){
   h += '<div class="res-ligne tot"><span class="l">Assiette retenue</span><span class="v">'+fmt(m)+'</span></div>';
   h += '</div>';
 
-  h += '<div class="res-expo">En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : jusqu\'à <b>'+fmt(expo)+'</b> d\'assiette pourraient être réintégrés si l\'avantage n\'a pas été déclaré, hors majorations de redressement.</div>';
+  h += '<div class="res-expo">En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : à ce rythme, environ <b>'+fmt(expo)+'</b> d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations de redressement. Simple projection : les montants varient d\'une année à l\'autre.</div>';
   (r.alertes||[]).forEach(a=>{ h += '<div class="res-alerte-ind">'+a+'</div>'; });
 
   /* HOOK réel : comparaison forfait / réel accessible à la demande */
   h += '<div class="reel-hook" id="reel-hook">'+
-    '<button class="reel-toggle" id="reel-toggle" type="button"><span class="rt-txt"><b>Pourriez-vous payer moins au réel ?</b><span>L\'employeur retient la méthode la plus basse. Comparez en 4 chiffres.</span></span><span class="rt-chevron">▾</span></button>'+
+    '<button class="reel-toggle" id="reel-toggle" type="button"><span class="rt-txt"><b>Pourriez-vous payer moins au réel ?</b><span>L\'employeur peut choisir entre le forfait et le réel. Comparez en 4 chiffres.</span></span><span class="rt-chevron">▾</span></button>'+
     '<div class="reel-panel">'+
       '<div class="reel-champs">'+
-        '<div class="rc"><label for="km-total">Kilométrage annuel total</label><input type="text" inputmode="numeric" id="km-total" placeholder="25 000"></div>'+
-        '<div class="rc"><label for="km-prive">Kilométrage à titre privé</label><input type="text" inputmode="numeric" id="km-prive" placeholder="8 000"></div>'+
-        '<div class="rc full"><label for="cout-reel">Coût annuel réel (amortissement ou loyers, assurance, entretien, hors carburant)</label><input type="text" inputmode="decimal" id="cout-reel" placeholder="7 400"></div>'+
-        '<div class="rc full"><label for="carb-prive">Carburant payé par l\'employeur pour l\'usage privé (réel annuel)</label><input type="text" inputmode="decimal" id="carb-prive" placeholder="0"></div>'+
+        '<div class="rc"><label for="km-total">Kilométrage total'+(r.prorataMois<12?' sur les '+r.prorataMois+' mois':' de l\'année')+'</label><input type="text" inputmode="numeric" id="km-total" placeholder="25 000"></div>'+
+        '<div class="rc"><label for="km-prive">Kilométrage à titre privé, même période</label><input type="text" inputmode="numeric" id="km-prive" placeholder="8 000"></div>'+
+        '<div class="rc full"><label for="cout-reel">Coût réel'+(r.prorataMois<12?' sur les '+r.prorataMois+' mois':' de l\'année')+' (amortissement ou loyers, assurance, entretien, hors carburant)</label><input type="text" inputmode="decimal" id="cout-reel" placeholder="7 400"></div>'+
+        '<div class="rc full"><label for="carb-prive">Carburant payé par l\'employeur pour l\'usage privé, même période</label><input type="text" inputmode="decimal" id="carb-prive" placeholder="0"></div>'+
       '</div>'+
       '<p class="comp-attente" id="comp-attente">Renseignez vos données pour comparer.</p>'+
       '<div class="comp-resultat" id="comp-resultat">'+
@@ -381,20 +421,22 @@ function majComparateur(){
   const kmT = parseMontant(document.getElementById('km-total').value);
   const kmP = parseMontant(document.getElementById('km-prive').value);
   const coutReel = parseMontant(document.getElementById('cout-reel').value);
-  const carbP = parseMontant(document.getElementById('carb-prive').value) || 0;
+  const carbLu = parseMontant(document.getElementById('carb-prive').value);
+  const carbP = carbLu || 0;
   const attente = document.getElementById('comp-attente');
   const resDiv = document.getElementById('comp-resultat');
   const forfait = dernierForfait;
-  if(!kmT || !kmP || !coutReel || !forfait || kmP > kmT){
+  if(!kmT || !kmP || !coutReel || forfait == null || Number.isNaN(carbLu) || kmP > kmT){
     attente.style.display=''; resDiv.classList.remove('visible'); dernierReel = null;
     if(kmP && kmT && kmP > kmT) attente.textContent = 'Le kilométrage privé ne peut pas dépasser le kilométrage total.';
+    else if(Number.isNaN(carbLu)) attente.textContent = 'Carburant : montant illisible.';
     else attente.textContent = 'Renseignez vos données pour comparer.';
     return;
   }
   attente.style.display='none'; resDiv.classList.add('visible');
   const mois = dernierEtat.prorata ?? 12;
+  /* Les quatre chiffres portent sur la période de mise à disposition (BOSS, § 740) : pas de second prorata. */
   let reel = Math.round(coutReel * (kmP / 100) / (kmT / 100)) + carbP;
-  if(mois < 12) reel = Math.round(reel * mois / 12);
   const elecEligible = dernierEtat.energie === 'electrique' && dernierEtat.periode === 'post' && dernierEtat.ecoscore === 'oui';
   if(elecEligible){
     const plafondReel = Math.round(BAREME.constantes[BAREME.annee].plafondElecReelNouveau * mois / 12);
@@ -411,7 +453,7 @@ function majComparateur(){
   document.getElementById('carte-reel').classList.toggle('reco', !forfaitBas);
   const verdict = document.getElementById('comp-verdict');
   if(reel < forfait){
-    verdict.textContent = "Ici, l'évaluation au réel est plus basse : " + fmt(reel) + " contre " + fmt(forfait) + " au forfait, soit " + fmt(forfait - reel) + " d'assiette en moins. L'employeur peut retenir la méthode la plus favorable, par salarié et par an, à condition de pouvoir justifier chaque montant.";
+    verdict.textContent = "Ici, l'évaluation au réel est plus basse : " + fmt(reel) + " contre " + fmt(forfait) + " au forfait, soit " + fmt(forfait - reel) + " d'assiette en moins. L'employeur peut opter pour le réel, par salarié et pour l'année entière, à condition de pouvoir justifier chaque montant.";
   } else if(reel > forfait){
     verdict.textContent = "Ici, le forfait est plus bas : " + fmt(forfait) + " contre " + fmt(reel) + " au réel. Le forfait est alors le plus avantageux, et il évite d'avoir à justifier le détail des dépenses.";
   } else {
@@ -471,18 +513,18 @@ function afficherRapport(f){
   const regles = [];
   regles.push(['Barème', (etat.periode==='post'?'Barème renforcé applicable aux mises à disposition à compter du 1er février 2025 (arrêté du 25 février 2025, art. 3, III, B).':'Ancien barème, conservé pour les mises à disposition antérieures au 1er février 2025 (art. 3, III, A).')]);
   regles.push(['Méthode', (etat.mode==='achat'?'Véhicule acheté par l\'entreprise : taux appliqué au prix d\'achat TTC.':'Véhicule loué : taux appliqué au coût annuel de la location, plafonné à la règle achat si elle est plus favorable.')]);
-  regles.push(['Taux retenu', r.taux + ' % ' + (etat.age==='ancien'?'(véhicule de plus de 5 ans)':'(véhicule de 5 ans ou moins)') + (etat.carburant==='oui'?', carburant privé pris en charge':'') + '.']);
+  regles.push(['Taux retenu', r.taux + ' % ' + (etat.mode!=='achat'?'':etat.age==='ancien'?'(véhicule de plus de 5 ans)':'(véhicule de 5 ans ou moins)') + (etat.carburant==='oui'&&etat.energie!=='electrique'?', carburant pris en charge':'') + '.']);
   if(etat.energie==='electrique'){
     if(etat.ecoscore==='oui') regles.push(['Abattement électrique','Véhicule 100 % électrique éligible à l\'éco-score : abattement de 70 % sur l\'évaluation, plafonné à 4 641,60 € en 2026, jusqu\'au 31 décembre 2027 (art. 3, III, D ; BOSS § 910).']);
     else regles.push(['Abattement électrique','Abattement de 70 % non appliqué, faute d\'éco-score confirmé. Il ouvrira droit à l\'abattement dès l\'inscription du véhicule sur la liste ADEME.']);
   }
-  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation et s\'apprécie à la mise à disposition. Il fixe le taux applicable.']);
+  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation. Il fixe le taux d\'un véhicule acheté. Pour un véhicule loué, il ne joue que sur le plafond.']);
   if(etat.participation>0) regles.push(['Participation','La participation du salarié vient en déduction de l\'évaluation, dans la limite de son montant.']);
 
   const bloc = (titre, corps)=>'<div class="rapport-section"><h3>'+titre+'</h3>'+corps+'</div>';
 
   const detailLignes = sortie.lignes.map(l=>
-    '<div class="rapport-regle"><b>'+l.lib+'</b><span>'+(l.formule?l.formule+' = ':'')+(l.mnt<0?'− '+fmt(-l.mnt):fmt(l.mnt))+'</span></div>'
+    '<div class="rapport-regle"><b>'+l.lib+'</b><span>'+(l.mnt<0 ? 'à déduire : '+fmt(-l.mnt)+(l.formule?' ('+l.formule+')':'') : l.arrondi ? fmt(l.mnt)+' ('+l.formule+')' : (l.formule?l.formule+' = ':'')+fmt(l.mnt))+'</span></div>'
   ).join('') + '<div class="rapport-regle"><b>Assiette retenue</b><span>'+fmt(m)+'</span></div>';
 
   let comparaison;
@@ -494,10 +536,10 @@ function afficherRapport(f){
         '<div class="rapport-tuile"><div class="lab">Au réel (quote-part privée)</div><div class="num">'+fmt(dernierReel)+'</div></div>'+
       '</div>'+
       '<p class="rapport-p">'+(reelBas
-        ? 'Dans votre cas, l\'évaluation au réel est plus basse de '+fmt(m-dernierReel)+' d\'assiette. L\'employeur peut retenir la méthode la plus favorable, par salarié et par an, à condition de pouvoir justifier chaque montant en cas de contrôle.'
+        ? 'Dans votre cas, l\'évaluation au réel est plus basse de '+fmt(m-dernierReel)+' d\'assiette. L\'employeur peut opter pour le réel, par salarié et pour l\'année entière, à condition de pouvoir justifier chaque montant en cas de contrôle.'
         : 'Dans votre cas, le forfait reste la méthode la plus basse, et il évite d\'avoir à justifier le détail des dépenses.')+'</p>';
   } else {
-    comparaison = '<p class="rapport-p">Vous n\'avez pas renseigné vos données réelles. L\'employeur peut aussi évaluer l\'avantage aux dépenses réellement engagées : (amortissement ou loyers + assurance + entretien) × kilométrage privé / kilométrage total, majoré du carburant privé pris en charge (arrêté du 25 février 2025, art. 3, II). La méthode la plus basse est admise, par salarié et par an. Revenez au simulateur pour comparer vos deux chiffres.</p>';
+    comparaison = '<p class="rapport-p">Vous n\'avez pas renseigné vos données réelles. L\'employeur peut aussi évaluer l\'avantage aux dépenses réellement engagées : (amortissement ou loyers + assurance + entretien) × kilométrage privé / kilométrage total, majoré du carburant privé pris en charge (arrêté du 25 février 2025, art. 3, II). Le choix lui appartient, salarié par salarié, pour l\'année entière (BOSS, § 580). Revenez au simulateur pour comparer vos deux chiffres.</p>';
   }
 
   const vue =
@@ -512,13 +554,14 @@ function afficherRapport(f){
           '<div class="rapport-tuile"><div class="lab">Assiette à réintégrer, par an</div><div class="num">'+fmt(m)+'</div></div>'+
           '<div class="rapport-tuile"><div class="lab">Cotisations patronales estimées (45 %)</div><div class="num">'+fmt(cotis)+'</div></div>'+
         '</div>'+
-        '<p class="rapport-p">Soit '+fmtMois(m, r.prorataMois)+' d\'assiette par mois. En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : jusqu\'à '+fmt(m*3)+' d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations.</p>'
+        '<p class="rapport-p">Soit '+fmtMois(m, r.prorataMois)+' d\'assiette par mois. En cas de contrôle, l\'URSSAF peut vérifier les trois dernières années : à ce rythme, environ '+fmt(m*3)+' d\'assiette si l\'avantage n\'a pas été déclaré, hors majorations. Simple projection.</p>'
       )+
       bloc('Détail du calcul au forfait', detailLignes)+
+      ((r.alertes||[]).length ? bloc('Points d\'attention', r.alertes.map(x=>'<p class="rapport-p">'+x+'</p>').join('')) : '')+
       bloc('Forfait ou réel : quelle méthode retenir ?', comparaison)+
       bloc('Règles applicables à votre situation', regles.map(x=>'<div class="rapport-regle"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join(''))+
       bloc('En cas de contrôle URSSAF',
-        '<p class="rapport-p">L\'URSSAF peut en principe vérifier les trois années civiles précédant le contrôle (CSS, art. L.244-3). En cas de constatation d\'un travail dissimulé, ce délai est porté à cinq ans (art. L.244-3, dernier alinéa). Les majorations et pénalités ne sont pas chiffrées ici : elles dépendent de la procédure et de l\'analyse de l\'URSSAF.</p>')+
+        '<p class="rapport-p">L\'URSSAF peut en principe vérifier les trois années civiles précédant le contrôle (CSS, art. L.244-3). Si une infraction de travail illégal est constatée par procès-verbal, ce délai est porté à cinq ans (CSS, art. L.244-11). Les majorations et pénalités ne sont pas chiffrées ici : elles dépendent de la procédure et de l\'analyse de l\'URSSAF.</p>')+
       bloc('Pièces à conserver',
         '<ul class="rapport-pieces">'+
           ['Carte grise et facture d\'achat ou contrat de location (loyers annuels)',
@@ -530,7 +573,7 @@ function afficherRapport(f){
            'Pour l\'électrique : attestation d\'éligibilité à l\'éco-score (liste ADEME)'].map(x=>'<li>'+x+'</li>').join('')+
         '</ul>')+
       bloc('Sources',
-        '<p class="rapport-src">Arrêté du 25 février 2025 relatif à l\'évaluation des avantages en nature · BOSS, rubrique Avantages en nature (§ 900 et 910) · Code de la sécurité sociale, art. L.242-1 et L.244-3 · boss.gouv.fr, urssaf.fr, legifrance.gouv.fr.<br>Estimation indicative, non constitutive d\'une consultation juridique.</p>')+
+        '<p class="rapport-src">Arrêté du 25 février 2025 relatif à l\'évaluation des avantages en nature · BOSS, rubrique Avantages en nature (§ 540 à 950) · Code de la sécurité sociale, art. L.242-1, L.244-3 et L.244-11 · boss.gouv.fr, urssaf.fr, legifrance.gouv.fr.<br>Estimation indicative, non constitutive d\'une consultation juridique.</p>')+
       '<div class="rapport-cta no-print">'+
         '<h3>Une flotte à sécuriser ?</h3>'+
         '<p>Multiplié par vos véhicules, l\'enjeu se compte en dizaines de milliers d\'euros. Nous auditons vos pratiques sur les trois années contrôlables et vous outillons pour rester conforme en continu.</p>'+

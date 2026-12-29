@@ -5,8 +5,12 @@
    ============================================ */
 /* ============================================================
    Moteur de calcul (maquette) · barème validé de l'article
-   VERROUILLÉ ET CONFORME AU POC — NE PAS MODIFIER.
    Montants en CENTIMES entiers. Taux en entiers (÷100).
+   Révision du 29/12/2026 (contrôle sur le BOSS en vigueur au 01/12/2026) :
+   forfait arrondi une seule fois à la dizaine de centimes, après plafonnement,
+   prorata et abattement (arrêté, art. 8 : convention de calcul), alerte
+   hybride rechargeable (BOSS § 930), alerte de plafonnement non vérifié
+   en location (BOSS § 890). Toute autre modification passe par les tests.
    ============================================================ */
 const BAREME = {
   annee: 2026,
@@ -43,6 +47,12 @@ function parseMontant(txt) {
   s = s.replace(',', '.');
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return NaN;
   return Math.round(parseFloat(s) * 100);
+}
+
+/* Arrêté du 25 février 2025, art. 8, 2 : les forfaits sont arrondis à la dizaine de centimes d'euro la plus proche. */
+function arrondiForfait(cents) {
+  /* toFixed(6) gomme le bruit des décimaux binaires : 71 904,999… redevient 71 905, arrondi au-dessus. */
+  return Math.round(Number((cents / 10).toFixed(6))) * 10;
 }
 
 function moisEntames(debut, fin) {
@@ -114,8 +124,8 @@ function calculer(etat) {
   if (base == null || isNaN(base) || base <= 0) return { incomplet: true };
 
   const lignes = [];
-  let montant = Math.round(base * taux / 100);
-  lignes.push({ lib: 'Évaluation forfaitaire', formule: fmt(base) + ' × ' + taux + ' %', mnt: montant });
+  let montant = base * taux / 100;   /* précision gardée jusqu'à l'arrondi final */
+  lignes.push({ lib: 'Évaluation forfaitaire', formule: fmt(base) + ' × ' + taux + ' %', mnt: Math.round(montant) });
 
   if (etat.mode === 'location' && (etat.prixLoueur || etat.prixCatalogue)) {
     let ref = etat.prixLoueur || etat.prixCatalogue;
@@ -126,49 +136,57 @@ function calculer(etat) {
         ref = etat.prixCatalogue - rabaisMax;
         alertes.push('Rabais loueur supérieur à 30 % du prix catalogue : le prix de référence est ramené à 70 % du prix catalogue.');
       }
+    } else if (!etat.prixCatalogue) {
+      alertes.push('Prix conseillé par le constructeur non renseigné : la limite de 30 % sur le rabais du loueur n\'est pas contrôlée (BOSS, § 890).');
     } else if (!etat.prixLoueur) {
       alertes.push('Prix d\'achat du loueur non renseigné : le plafonnement est estimé à partir du prix catalogue. Le loueur peut communiquer le prix qu\'il a réellement payé pour un plafond exact.');
     }
     const tauxAchat = grille.achat[carb][etat.age];
-    const plafond = Math.round(ref * tauxAchat / 100);
+    const plafond = ref * tauxAchat / 100;
     if (plafond < montant) {
       montant = plafond;
-      lignes.push({ lib: 'Plafonnement (règle achat)', formule: fmt(ref) + ' × ' + tauxAchat + ' %', mnt: plafond });
+      lignes.push({ lib: 'Plafonnement (règle achat)', formule: fmt(ref) + ' × ' + tauxAchat + ' %', mnt: Math.round(plafond) });
     }
+  } else if (etat.mode === 'location') {
+    alertes.push("Plafonnement non vérifié : l'avantage d'un véhicule loué ne peut pas dépasser celui du même véhicule acheté (BOSS, § 890). Renseignez le prix d'achat du véhicule par le loueur, ou à défaut le prix conseillé par le constructeur, pour le contrôler.");
   }
 
   if (etat.prorata === null) return { erreur: 'La date de fin doit être postérieure à la date de début.' };
   const prorata = etat.prorata ?? 12;
 
   function appliquerAbattement(m) {
-    const brut = Math.round(m * 70 / 100);
+    const brut = m * 70 / 100;
     const plafond = Math.round(BAREME.constantes[BAREME.annee].plafondElecNouveau * prorata / 12);
     const abatt = Math.min(brut, plafond);
     return { abatt, plafonne: brut > plafond, plafond };
   }
 
   if (prorata < 12) {
-    const proratise = Math.round(montant * prorata / 12);
-    lignes.push({ lib: 'Prorata : ' + prorata + ' mois de mise à disposition', formule: fmt(montant) + ' × ' + prorata + '/12', mnt: proratise });
+    const proratise = montant * prorata / 12;
+    lignes.push({ lib: 'Prorata : ' + prorata + ' mois de mise à disposition', formule: fmt(Math.round(montant)) + ' × ' + prorata + '/12', mnt: Math.round(proratise) });
     montant = proratise;
   }
 
   function resultatFinal(m, avecAbatt) {
     const ls = lignes.slice();
-    let mF = m;
+    let mF = m, nul = false;
     if (avecAbatt) {
       const { abatt, plafonne, plafond } = appliquerAbattement(m);
       ls.push({ lib: 'Abattement véhicule électrique (70 %' + (plafonne ? ', plafonné' : '') + ')',
-        formule: 'min(70 % × ' + fmt(m) + ' ; ' + fmt(plafond) + ')', mnt: -abatt, negatif: true });
+        formule: 'min(70 % × ' + fmt(Math.round(m)) + ' ; ' + fmt(plafond) + ')', mnt: -Math.round(abatt), negatif: true });
       mF = m - abatt;
     }
+    /* Arrondi unique du forfait retenu, avant la participation du salarié. */
+    const brut = Math.round(mF);
+    mF = arrondiForfait(mF);
+    if (mF !== brut) ls.push({ lib: 'Arrondi à la dizaine de centimes', formule: 'arrêté du 25 février 2025, art. 8', mnt: mF, arrondi: true });
     if (etat.participation > 0) {
       const deduit = Math.min(etat.participation, mF);
-      ls.push({ lib: 'Participation du salarié', formule: 'max(0 ; ' + fmt(mF) + ' − ' + fmt(etat.participation) + ')', mnt: -deduit, negatif: true });
+      ls.push({ lib: 'Participation du salarié', formule: 'dans la limite de ' + fmt(mF), mnt: -deduit, negatif: true });
       mF = Math.max(0, mF - deduit);
-      if (mF === 0) alertes.push("La participation du salarié couvre l'évaluation : l'avantage en nature est nul.");
+      nul = mF === 0;
     }
-    return { montant: mF, lignes: ls };
+    return { montant: mF, lignes: ls, nul };
   }
 
   const estElecEligible = etat.energie === 'electrique' && etat.periode === 'post';
@@ -186,9 +204,13 @@ function calculer(etat) {
   } else {
     sortie = { simple: resultatFinal(montant, false) };
   }
+  /* L'alerte suit le montant affiché : hypothèse sans abattement quand l'éco-score est inconnu. */
+  if ((sortie.double ? sortie.double.sans : sortie.simple).nul) {
+    alertes.push("La participation du salarié couvre l'évaluation : l'avantage en nature est nul.");
+  }
 
-  if (etat.energie === 'hybride' && carb === 'oui') {
-    alertes.push("Hybride rechargeable : si l'employeur prend en charge l'électricité, le traitement de cette prise en charge relève d'une analyse individuelle.");
+  if (etat.energie === 'hybride') {
+    alertes.push("Si le véhicule est un hybride rechargeable : l'électricité payée par l'employeur pour les trajets personnels doit être réintégrée dans l'assiette des cotisations, que le carburant soit pris en charge ou non. La recharge sur une borne installée sur le lieu de travail reste négligée jusqu'au 31 décembre 2027 (BOSS, § 930). Le montant affiché ne comprend pas cette électricité.");
   }
   if (etat.energie === 'electrique' && etat.borne === 'oui') {
     alertes.push("La borne de recharge financée au domicile du salarié constitue un avantage distinct, avec ses propres règles et plafonds (arrêté du 25 février 2025, art. 4) : analyse individuelle recommandée.");

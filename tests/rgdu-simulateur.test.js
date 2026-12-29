@@ -287,3 +287,43 @@ test('fichier : une colonne sans titre au-delà du dernier titre est vue, même 
   const trou = ['Matricule', 'Brut hors PPV']; trou[3] = 'Réduction en paie';
   assert.match(S.lireTableau([trou, ['A01', 1500, 28, 597.15]]).erreur || '', /sans titre/);
 });
+
+/* Contrôle du 29 décembre 2026 : import multi-sociétés et durée hebdomadaire vide. */
+test('fichier : deux sociétés avec le même matricule ne sont pas fusionnées', () => {
+  const t = S.lireTableau(S.lireTexte('Société;Matricule;Mois;Rémunération brute hors PPV\nA;01;janvier;2000\nB;01;janvier;5000\n'));
+  assert.equal(t.erreur, undefined);
+  const s = S.controlerFichier(t, { fnal: 'fnal010' });
+  assert.equal(s.total, 2);
+  assert.ok([...s.resultats].every(r => r.etat === 'calcule' && r.mois === 1));
+  assert.deepEqual([...s.resultats].map(r => r.droit).sort(), [109, 629.4]);
+});
+
+test('fichier : une durée hebdomadaire vide n\'est pas comptée 35 heures', () => {
+  const t = S.lireTableau(S.lireTexte('Matricule;Heures hebdo;Rémunération brute hors PPV\n01;;2000\n02;35;2000\n'));
+  const s = S.controlerFichier(t, { fnal: 'fnal010' });
+  const r1 = [...s.resultats].find(r => r.identifiant === '01'), r2 = [...s.resultats].find(r => r.identifiant === '02');
+  assert.equal(r1.etat, 'incomplet');
+  assert.match(r1.detail, /Durée hebdomadaire vide/);
+  assert.equal(r2.etat, 'calcule');
+});
+
+test('fichier : un forfait jours sans durée hebdomadaire reste calculé', () => {
+  const t = S.lireTableau(S.lireTexte('Matricule;Heures hebdo;Forfait jours;Rémunération brute hors PPV\n01;;218;3000\n'));
+  const s = S.controlerFichier(t, { fnal: 'fnal010' });
+  assert.equal([...s.resultats][0].etat, 'calcule');
+});
+
+test('fichier : les matricules 01 et 1 sont admis dans deux sociétés différentes', () => {
+  const t = S.lireTableau(S.lireTexte('Société;Matricule;Rémunération brute hors PPV\nA;01;2000\nB;1;2000\n'));
+  assert.equal(t.erreur, undefined);
+});
+
+test('fichier : une société vide est refusée quand la colonne existe', () => {
+  const t = S.lireTableau(S.lireTexte('Société;Matricule;Mois;Rémunération brute hors PPV\nA;01;janvier;2000\n;01;février;5000\n'));
+  assert.match(t.erreur, /société vide/);
+});
+
+test('fichier : un forfait jours à zéro ne dispense pas de la durée hebdomadaire', () => {
+  const t = S.lireTableau(S.lireTexte('Matricule;Heures hebdo;Forfait jours;Rémunération brute hors PPV\n01;;0;2000\n'));
+  assert.equal([...S.controlerFichier(t, { fnal: 'fnal010' }).resultats][0].etat, 'incomplet');
+});
