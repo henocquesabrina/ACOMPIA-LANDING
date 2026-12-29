@@ -65,7 +65,7 @@ const STEPS = [
     aide:"Il doit figurer sur la liste ADEME des versions éligibles. Votre loueur ou concessionnaire peut le confirmer.",
     options:[{v:'oui',t:'Oui'},{v:'non',t:'Non'},{v:'nsp',t:'Je ne sais pas',s:'Nous affichons alors le montant le plus prudent'}]},
   { id:'age', applies:s=>qualifie(s)&&(s.mode==='achat'||s.mode==='location'), titre:'Le véhicule a-t-il plus de 5 ans ?',
-    aide:"L'âge se compte depuis la première mise en circulation.",
+    aide:"Retenez la date de première mise en circulation de la carte grise, même si l'entreprise a acheté le véhicule d'occasion plus récemment.",
     options:[{v:'jeune',t:'5 ans ou moins'},{v:'ancien',t:'Plus de 5 ans'},{v:'bascule',t:'Il franchit les 5 ans cette année'}]},
   { id:'carburant', applies:s=>qualifie(s)&&s.energie&&s.energie!=='electrique', titre:"L'entreprise prend-elle en charge le carburant des trajets privés ?",
     options:[{v:'non',t:'Non'},{v:'oui',t:'Oui'},{v:'partiel',t:'En partie',s:'Carte plafonnée, prise en charge partielle'}]},
@@ -518,7 +518,7 @@ function afficherRapport(f){
     if(etat.ecoscore==='oui') regles.push(['Abattement électrique','Véhicule 100 % électrique éligible à l\'éco-score : abattement de 70 % sur l\'évaluation, plafonné à 4 641,60 € en 2026, jusqu\'au 31 décembre 2027 (art. 3, III, D ; BOSS § 910).']);
     else regles.push(['Abattement électrique','Abattement de 70 % non appliqué, faute d\'éco-score confirmé. Il ouvrira droit à l\'abattement dès l\'inscription du véhicule sur la liste ADEME.']);
   }
-  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation. Il fixe le taux d\'un véhicule acheté. Pour un véhicule loué, il ne joue que sur le plafond.']);
+  regles.push(['Seuil des 5 ans','L\'âge se compte depuis la première mise en circulation, indiquée sur la carte grise (arrêté du 25 février 2025, art. 3, et BOSS, § 630 pour le réel). Au forfait, le BOSS écrit aussi « acheté depuis plus de cinq ans » (§ 810). Pour un véhicule d\'occasion, gardez la carte grise au dossier. L\'âge fixe le taux d\'un véhicule acheté. Pour un véhicule loué, il ne joue que sur le plafond.']);
   if(etat.participation>0) regles.push(['Participation','La participation du salarié vient en déduction de l\'évaluation, dans la limite de son montant.']);
 
   const bloc = (titre, corps)=>'<div class="rapport-section"><h3>'+titre+'</h3>'+corps+'</div>';
