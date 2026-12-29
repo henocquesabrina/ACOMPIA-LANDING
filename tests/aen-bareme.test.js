@@ -163,3 +163,8 @@ test('arrondi électrique : l\'abattement n\'est pas arrondi avant le forfait', 
   // 30 001,07 € × 15 % × 30 % = 1 350,04815 € -> 1 350,00 €
   assert.equal(montantDe(avec({ prixAchat: 3000107, energie: 'electrique', ecoscore: 'oui' })), 135000);
 });
+
+test('arrondi : une demi-dizaine exacte monte, malgré les décimaux binaires', () => {
+  // 11 504,80 € × 50 % × 5/12 × 30 % = 719,05 € -> 719,10 €
+  assert.equal(montantDe(avec({ mode: 'location', prixAchat: null, coutLocation: 1150480, energie: 'electrique', ecoscore: 'oui', prorata: 5 })), 71910);
+});

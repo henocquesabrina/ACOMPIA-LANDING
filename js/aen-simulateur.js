@@ -157,7 +157,7 @@ function rendre(step){
   corps.innerHTML = h;
   corps.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
     /* Le coût de location change de contenu selon que le carburant est compris ou non : on le redemande. */
-    if(step.id==='carburant' && etat.carburant!==b.dataset.v) etat.coutLocation = null;
+    if((step.id==='carburant' || step.id==='energie') && etat[step.id]!==b.dataset.v) etat.coutLocation = null;
     etat[step.id] = b.dataset.v;
     repondre();
   }));

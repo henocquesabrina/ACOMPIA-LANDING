@@ -51,7 +51,8 @@ function parseMontant(txt) {
 
 /* Arrêté du 25 février 2025, art. 8, 2 : les forfaits sont arrondis à la dizaine de centimes d'euro la plus proche. */
 function arrondiForfait(cents) {
-  return Math.round(cents / 10) * 10;
+  /* toFixed(6) gomme le bruit des décimaux binaires : 71 904,999… redevient 71 905, arrondi au-dessus. */
+  return Math.round(Number((cents / 10).toFixed(6))) * 10;
 }
 
 function moisEntames(debut, fin) {
