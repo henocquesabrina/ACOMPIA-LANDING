@@ -5,8 +5,11 @@
    ============================================ */
 /* ============================================================
    Moteur de calcul (maquette) · barème validé de l'article
-   VERROUILLÉ ET CONFORME AU POC — NE PAS MODIFIER.
    Montants en CENTIMES entiers. Taux en entiers (÷100).
+   Révision du 29/12/2026 (contrôle sur le BOSS en vigueur au 01/12/2026) :
+   arrondi du forfait à la dizaine de centimes (arrêté, art. 8), alerte
+   hybride rechargeable (BOSS § 930), alerte de plafonnement non vérifié
+   en location (BOSS § 890). Toute autre modification passe par les tests.
    ============================================================ */
 const BAREME = {
   annee: 2026,
@@ -43,6 +46,11 @@ function parseMontant(txt) {
   s = s.replace(',', '.');
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return NaN;
   return Math.round(parseFloat(s) * 100);
+}
+
+/* Arrêté du 25 février 2025, art. 8, 2 : les forfaits sont arrondis à la dizaine de centimes d'euro la plus proche. */
+function arrondiForfait(cents) {
+  return Math.round(cents / 10) * 10;
 }
 
 function moisEntames(debut, fin) {
@@ -114,7 +122,7 @@ function calculer(etat) {
   if (base == null || isNaN(base) || base <= 0) return { incomplet: true };
 
   const lignes = [];
-  let montant = Math.round(base * taux / 100);
+  let montant = arrondiForfait(base * taux / 100);
   lignes.push({ lib: 'Évaluation forfaitaire', formule: fmt(base) + ' × ' + taux + ' %', mnt: montant });
 
   if (etat.mode === 'location' && (etat.prixLoueur || etat.prixCatalogue)) {
@@ -130,11 +138,13 @@ function calculer(etat) {
       alertes.push('Prix d\'achat du loueur non renseigné : le plafonnement est estimé à partir du prix catalogue. Le loueur peut communiquer le prix qu\'il a réellement payé pour un plafond exact.');
     }
     const tauxAchat = grille.achat[carb][etat.age];
-    const plafond = Math.round(ref * tauxAchat / 100);
+    const plafond = arrondiForfait(ref * tauxAchat / 100);
     if (plafond < montant) {
       montant = plafond;
       lignes.push({ lib: 'Plafonnement (règle achat)', formule: fmt(ref) + ' × ' + tauxAchat + ' %', mnt: plafond });
     }
+  } else if (etat.mode === 'location') {
+    alertes.push("Plafonnement non vérifié : l'avantage d'un véhicule loué ne peut pas dépasser celui du même véhicule acheté (BOSS, § 890). Renseignez le prix d'achat du véhicule par le loueur, ou à défaut le prix conseillé par le constructeur, pour le contrôler.");
   }
 
   if (etat.prorata === null) return { erreur: 'La date de fin doit être postérieure à la date de début.' };
@@ -148,7 +158,7 @@ function calculer(etat) {
   }
 
   if (prorata < 12) {
-    const proratise = Math.round(montant * prorata / 12);
+    const proratise = arrondiForfait(montant * prorata / 12);
     lignes.push({ lib: 'Prorata : ' + prorata + ' mois de mise à disposition', formule: fmt(montant) + ' × ' + prorata + '/12', mnt: proratise });
     montant = proratise;
   }
@@ -187,8 +197,8 @@ function calculer(etat) {
     sortie = { simple: resultatFinal(montant, false) };
   }
 
-  if (etat.energie === 'hybride' && carb === 'oui') {
-    alertes.push("Hybride rechargeable : si l'employeur prend en charge l'électricité, le traitement de cette prise en charge relève d'une analyse individuelle.");
+  if (etat.energie === 'hybride') {
+    alertes.push("Hybride rechargeable : l'électricité payée par l'employeur pour les trajets personnels doit être réintégrée dans l'assiette des cotisations, que le carburant soit pris en charge ou non (BOSS, § 930). Le montant affiché ne la comprend pas.");
   }
   if (etat.energie === 'electrique' && etat.borne === 'oui') {
     alertes.push("La borne de recharge financée au domicile du salarié constitue un avantage distinct, avec ses propres règles et plafonds (arrêté du 25 février 2025, art. 4) : analyse individuelle recommandée.");

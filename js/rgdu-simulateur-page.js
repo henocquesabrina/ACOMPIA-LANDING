@@ -139,7 +139,7 @@
     return e;
   }
   function plafondTexte() {
-    return 'La réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l\'année' + ($('caisse').checked ? ', plafond majoré de 100/90 pour une caisse de congés payés, dans la limite des cotisations patronales totales.' : '.');
+    return 'La réduction est limitée aux cotisations et contributions de son champ effectivement dues sur l\'année' + ($('caisse').checked ? ', plafond majoré de 100/90 pour une caisse de congés payés, dans la limite des cotisations patronales totales.' : '.') + ' Si le taux d\'assurance chômage est minoré par le bonus-malus, la limite est l\'ensemble des cotisations et contributions patronales dues pour le salarié (BOSS, § 340).';
   }
   function pointsBulletin(r, e, ecart) {
     var p = [];
@@ -360,7 +360,7 @@
     o.debutConfirme = $('lot-entrees').checked;
     var s = S.controlerFichier(t, o);
     dernier = s;
-    var h = '<div class="kpis" style="margin-top:24px"><div><small>Salariés contrôlés</small><b>' + s.total + '</b></div><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : 'calm') + '"><small>Sous le recalcul, avant plafond</small><b>' + euro(s.aVerser) + '</b></div></div>';
+    var h = '<div class="kpis" style="margin-top:24px"><div><small>Salariés ou contrats contrôlés</small><b>' + s.total + '</b></div><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : 'calm') + '"><small>Sous le recalcul, avant plafond</small><b>' + euro(s.aVerser) + '</b></div></div>';
     h += '<p class="lot-sum"><span style="color:var(--ok)">' + s.concordants + ' sans écart</span>' + (s.arrondis ? '<span>' + s.arrondis + ' à l\'arrondi (' + signe(s.totalArrondis) + ', un centime par mois toléré)</span>' : '') + (s.autreBase ? '<span>' + s.autreBase + ' sur une autre base mensuelle</span>' : '') + '<span style="color:var(--ko)">' + s.enEcart + ' avec écart</span><span style="color:var(--grey)">' + s.nonCompares + ' non comparé' + (s.nonCompares > 1 ? 's' : '') + '</span><span style="color:var(--grey)">' + (s.annuel ? 'Régularisation sur les mois du fichier' : 'Mois isolé') + '</span></p>';
     if (rangs.feuilles > 1) h += '<p class="res-note"><strong>Seule la première feuille du classeur a été lue.</strong></p>';
     if (s.aVerser) h += '<p class="res-note">« Sous le recalcul » ne veut pas dire indu : vérifiez le plafond des cotisations dues et un éventuel abattement d\'anticipation de 15 % au plus (BOSS § 1120).</p>';

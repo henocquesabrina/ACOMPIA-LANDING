@@ -831,3 +831,12 @@ body.report-mode .rpt-sticky-cta{background: var(--l26-mauve);}
 
 /* Prédiagnostic sur téléphone : le bouton de démarrage doit tenir dans le premier écran (audit du 02/11/2026). */
 @media (max-width:700px){body:has(#start-prediag) .outil-hero--visuel .outil-apercu{display:none}}
+
+/* Simulateur AEN : champs complémentaires de l'étape montant (29/12/2026) */
+#overlay .q-sous-titre{font-size:14px;font-weight:600;color:var(--ink-2,var(--ink));margin-top:28px;padding-top:18px;border-top:1px solid var(--ligne-forte)}
+#overlay .champ--fin{margin-top:14px}
+#overlay .champ--fin .aide{display:block}
+#overlay .champ--fin .aide b{color:var(--ink);font-weight:600}
+#overlay .champ--fin .champ-input{margin-top:6px;padding:2px 12px;max-width:220px}
+#overlay .champ--fin .champ-input input{font-size:16px;padding:7px 0}
+#overlay .q-erreur{margin-top:14px;font-size:13px;color:var(--ambre)}

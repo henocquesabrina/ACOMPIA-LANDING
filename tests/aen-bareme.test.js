@@ -112,3 +112,30 @@ test('moisEntames compte les mois entamés, bornés à 12', () => {
   assert.equal(moisEntames('2026-06-20', '2026-01-15'), null);
   assert.equal(moisEntames(null, null), 12);
 });
+
+test('arrondi : le forfait est arrondi à la dizaine de centimes (arrêté, art. 8)', () => {
+  // 15 % de 33 333,33 € = 4 999,9995 € -> 5 000,00 € ; 15 % de 31 111,11 € = 4 666,6665 € -> 4 666,70 €
+  assert.equal(montantDe(avec({ prixAchat: 3111111 })), 466670);
+  // prorata 7/12 de 4 666,70 € = 2 722,24 € -> 2 722,20 €
+  assert.equal(montantDe(avec({ prixAchat: 3111111, prorata: 7 })), 272220);
+});
+
+test('location sans prix de référence : le plafonnement non vérifié est signalé', () => {
+  const r = avec({ mode: 'location', prixAchat: null, coutLocation: 900000 });
+  assert.ok(r.alertes.some(a => a.startsWith('Plafonnement non vérifié')));
+  const r2 = avec({ mode: 'location', prixAchat: null, coutLocation: 900000, prixLoueur: 4000000 });
+  assert.ok(!r2.alertes.some(a => a.startsWith('Plafonnement non vérifié')));
+  assert.equal(montantDe(r2), 450000);
+});
+
+test('location : le rabais du loueur est limité à 30 % du prix constructeur', () => {
+  // prix loueur 10 000 €, catalogue 20 000 € -> référence 14 000 € ; 15 % = 2 100 €
+  const r = avec({ mode: 'location', prixAchat: null, coutLocation: 900000, prixLoueur: 1000000, prixCatalogue: 2000000 });
+  assert.equal(montantDe(r), 210000);
+});
+
+test('hybride : l\'alerte sur l\'électricité privée s\'affiche même sans carburant pris en charge', () => {
+  assert.ok(avec({ energie: 'hybride', carburant: 'non' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
+  assert.ok(avec({ energie: 'hybride', carburant: 'oui' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
+  assert.ok(!avec({ energie: 'thermique' }).alertes.some(a => a.startsWith('Hybride rechargeable')));
+});

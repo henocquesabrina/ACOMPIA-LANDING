@@ -11,7 +11,7 @@
   if (!R) return;
   var P = R.PARAMETRES_2026;
 
-  var MAJ = '8 décembre 2026';                 /* date de la dernière relecture des règles */
+  var MAJ = '29 décembre 2026';                 /* date de la dernière relecture des règles */
   var TAUX_RETRAITE = 0.0601;                  /* BOSS § 1160 : part imputée à la retraite complémentaire */
   var MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -204,8 +204,9 @@
   /* Titres acceptés, à l'identique (accents, majuscules et « (€) » indifférents). Aucun mot-clé deviné :
      un titre inconnu fait refuser le fichier, pour ne jamais prendre une colonne pour une autre. */
   var IDENTIFIANTS = ['matricule', 'matricule salarie', 'identifiant', 'code salarie', 'id', 'salarie', 'nom', 'nom salarie'];
-  var SANS_EFFET = ['nom', 'nom salarie', 'prenom', 'nom prenom', 'nom et prenom', 'salarie', 'service', 'etablissement', 'societe'];
+  var SANS_EFFET = ['nom', 'nom salarie', 'prenom', 'nom prenom', 'nom et prenom', 'salarie', 'service', 'etablissement'];
   var COLONNES = {
+    societe: ['societe', 'employeur', 'siren', 'siren employeur', 'entreprise'],
     contrat: ['contrat', 'numero de contrat', 'n° de contrat', 'no de contrat', 'n. de contrat'],
     mois: ['mois', 'periode', 'mois de paie', 'periode de paie', 'mois d.emploi', 'periode d.emploi'],
     reductionPaie: ['reduction en paie', 'reduction', 'reduction portee en paie', 'reduction appliquee', 'reduction appliquee en paie', 'reduction generale', 'reduction rgdu', 'reduction rgdu en paie', 'rgdu', 'rgdu en paie', 'rgdu appliquee', 'montant rgdu', 'allegement', 'allegement en paie', 'fillon'],
@@ -289,11 +290,13 @@
       Object.keys(carte).forEach(function (k) {
         var v = r[carte[k]];
         if (v === undefined || v === null || String(v).trim() === '') return;
-        if (k === 'identifiant' || k === 'contrat') l[k] = String(v).trim();
+        if (k === 'identifiant' || k === 'contrat' || k === 'societe') l[k] = String(v).trim();
         else if (k === 'mois') l[k] = lireMois(v);
         else l[k] = typeof v === 'number' ? v : R.lireNombre(String(v));
       });
       if (!l.identifiant) return { erreur: 'Ligne ' + (i + 1) + ' : matricule vide. Chaque ligne doit en porter un.' };
+      /* Colonne de durée présente mais cellule vide : on ne suppose pas un temps plein (BOSS, § 670). */
+      if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined) l.dureeVide = true;
       lignes.push(l);
     }
     var formes = {};
@@ -356,8 +359,10 @@
         else sortie.aVerser = a(sortie.aVerser - res.ecart, 2);
       }
     }
-    function nomComplet(l) { return l.identifiant + (l.contrat ? ' · ' + l.contrat : ''); }
-    function cleDe(l) { return JSON.stringify([l.identifiant, l.contrat || '']); }
+    /* Un même matricule dans deux sociétés désigne deux employeurs : les cumuls ne se mélangent pas. */
+    function nomComplet(l) { return (l.societe ? l.societe + ' · ' : '') + l.identifiant + (l.contrat ? ' · ' + l.contrat : ''); }
+    function cleDe(l) { return JSON.stringify([l.societe || '', l.identifiant, l.contrat || '']); }
+    var DUREE_VIDE = 'Durée hebdomadaire vide. Indiquez 35 pour un temps plein, ou la durée du contrat.';
     if (!tableau.annuel) {
       var vus = {};
       tableau.lignes.forEach(function (l) { var c = cleDe(l); vus[c] = (vus[c] || 0) + 1; });
@@ -369,6 +374,7 @@
           if (!signales[cle]) ajouter({ identifiant: nom, etat: 'incomplet', detail: 'Plusieurs lignes pour ce matricule. Ajoutez une colonne « Mois » ou « Contrat ».', ecart: null });
           signales[cle] = 1; return;
         }
+        if (l.dureeVide) return ajouter({ identifiant: nom, etat: 'incomplet', detail: DUREE_VIDE, ecart: null });
         l = Object.assign({}, l, { identifiant: nom });
         var r = calculerBulletin(l, o);
         var paie = donne(l.reductionPaie) && nb(l.reductionPaie) ? l.reductionPaie : null;
@@ -383,6 +389,7 @@
         var cle = cleDe(l);
         if (!groupes[cle]) { groupes[cle] = { identifiant: nomComplet(l), mois: new Array(12), erreurs: [] }; ordre.push(cle); }
         var g = groupes[cle];
+        if (l.dureeVide) g.erreurs.push('Ligne ' + l.ligne + ' : ' + DUREE_VIDE);
         if (l.mois === undefined || l.mois < 0) g.erreurs.push('Ligne ' + l.ligne + ' : mois illisible ou hors 2026.');
         else if (g.mois[l.mois]) g.erreurs.push('Ligne ' + l.ligne + ' : deux lignes pour le même mois.');
         else g.mois[l.mois] = l;
