@@ -362,3 +362,26 @@ Fichiers : `js/rgdu-simulateur.js` (calcul), `js/rgdu-simulateur-page.js` (page)
 - Hors périmètre : conducteurs avec amplitude, attente ou coupure rémunérées (§ 1000), changement de régime d'équivalence dans l'année (§ 1010).
 - Paie inférieure au recalcul : rappeler le plafond des cotisations dues et l'abattement d'anticipation de 15 % au plus (§ 1120).
 - Tout changement de donnée ou de réglage, boutons d'exemple compris, périme les résultats et l'export.
+
+## Rattachement des contrats dans un fichier (30 décembre 2026)
+
+Aucune formule de calcul n'a changé (`js/rgdu-comparateur.js` est intact). La date de relecture juridique reste le 29 décembre 2026. Ce chapitre décrit seulement quelles lignes entrent dans la comparaison.
+
+| Situation, avec une colonne « Mois » | Comportement |
+|---|---|
+| Toutes les lignes du salarié portent un numéro de contrat | Un cumul par numéro. Un CDD renouvelé ou transformé en CDI garde le même numéro, un contrat distinct porte le sien |
+| Certaines lignes ont un numéro, d'autres non | « Contrat à confirmer ». Aucun recalcul, aucun écart, hors totaux. Les montants importés restent dans l'export, avec les mois et les lignes à compléter |
+| Deux écritures du même numéro chez un salarié, « 1 » et « 01 » | « Contrat à confirmer », pour la même raison |
+| Aucun numéro, plusieurs mois | L'utilisateur confirme un seul contrat, ou complète les numéros. La confirmation vaut pour ce tableau seulement et tombe dès qu'une donnée ou un réglage change |
+| Aucun numéro, une seule ligne | Comparé, sans question |
+| Même matricule et même contrat sous deux établissements | « Données à compléter ». Un salarié muté poursuit ses cumuls, deux contrats repartent chacun de zéro : l'outil ne tranche pas |
+| Plusieurs mois avec un nom au lieu d'un matricule | Refus : deux homonymes seraient mélangés |
+| Erreur de tableur (#N/A) dans une colonne d'identification | Refus, avec la ligne |
+| Fichier sans colonne « Mois » | Rattachement inchangé |
+
+- Compteurs : salariés importés, contrats comparés, salariés à compléter. Hors périmètre à part. « Total partiel » dès qu'un salarié manque dans les totaux. Les écarts des deux sens ne se compensent jamais. Une paie compatible avec une autre base mensuelle est comparée mais n'entre pas dans les totaux.
+- Mesure d'audience : l'action seule, sans tranche de lignes ni état du résultat.
+- Export : les huit premières colonnes sont inchangées, six colonnes ajoutées à la fin.
+- Invitation à la démo : une seule, après les chiffres et l'export. Textes dans `invitation()` de `js/rgdu-simulateur.js`. Aucune donnée ni résultat dans le lien ou dans la mesure d'audience.
+- Formulaire de coordonnées : interrupteur `COORDONNEES` de `js/rgdu-simulateur-page.js`. `false` : détail et export libres. `true` : formulaire du 12 novembre 2026.
+- Jeux d'essai : `tests/donnees-rgdu/`. Attendus au-dessus du recalcul : 139,20 € (01, partiel), 278,40 € (02), 139,20 € (03).
