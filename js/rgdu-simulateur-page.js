@@ -1,7 +1,7 @@
 /* ============================================
    ACOMPIA. Simulateur RGDU 2026 : la page
    Les données de paie saisies ou importées restent dans le navigateur.
-   Mesure : jamais aucune valeur saisie, seulement des états.
+   Mesure : l'action seule, jamais une valeur saisie, un résultat ni une taille de fichier.
    Seules les coordonnées partent vers le Worker (type « devis »).
    ============================================ */
 (function () {
@@ -45,8 +45,10 @@
   }
   function bloqueSituations(zone) {
     var r = horsChamp(); if (!r.length) return false;
-    zone.innerHTML = '<span class="badge b-n"><i></i>Hors périmètre</span><h3>Ce cas sort du simulateur.</h3><p class="say">Aucun montant n\'est affiché, pour ne pas vous donner un chiffre faux.</p>' + liste(r);
-    cap('rgdu_comparaison', { etat: 'hors_perimetre' });
+    zone.innerHTML = '<span class="badge b-n"><i></i>Hors périmètre</span><h3>Ce cas sort du simulateur.</h3><p class="say">Aucun montant n\'est affiché, pour ne pas vous donner un chiffre faux.</p>' + liste(r)
+      + (situationsCochees().indexOf('changement_duree') >= 0 ? inviter({ duree: true }) : '');
+    brancherInvitation(zone);
+    if (zone === sortieLot) annoncer('Ce cas sort du simulateur.');
     return true;
   }
 
@@ -59,6 +61,7 @@
       $('pan-' + n).hidden = k !== i;
     });
     cap('rgdu_onglet', { onglet: tabs[i] });
+    brancherInvitation($('res-' + tabs[i]));
   }
   tabs.forEach(function (n, i) {
     $('tab-' + n).addEventListener('click', function () { onglet(i); });
@@ -69,9 +72,12 @@
   });
 
   /* ---------- Coordonnées : le détail et les exports ---------- */
+  /* true : le détail et l'export s'ouvrent contre des coordonnées (choix du 12/11/2026).
+     false : tout est libre (consigne du 30/12/2026). */
+  var COORDONNEES = false;
   var CLE = 'acompia_rgdu_ouvert';
   var LOCAL = ['127.0.0.1', 'localhost', ''].indexOf(location.hostname) > -1 || location.protocol === 'file:';
-  function ouvert() { try { return localStorage.getItem(CLE) === '1'; } catch (e) { return window.__rgduOuvert === true; } }
+  function ouvert() { if (!COORDONNEES) return true; try { return localStorage.getItem(CLE) === '1'; } catch (e) { return window.__rgduOuvert === true; } }
   function ouvrir() { window.__rgduOuvert = true; try { localStorage.setItem(CLE, '1'); } catch (e) {} }
   function envoyer(nom, email, objet, message) {
     if (LOCAL || !window.ACOMPIA_CONFIG) return;
@@ -108,6 +114,37 @@
       suite();
     });
   }
+
+  /* ---------- L'invitation à la démo : une seule par résultat, après les chiffres et l'export ---------- */
+  var RDV = (window.ACOMPIA_CONFIG && ACOMPIA_CONFIG.rdvURL) || 'https://calendly.com/she-acompia/30min';
+  function inviter(contexte) {
+    var i = S.invitation(contexte); if (!i) return '';
+    return '<aside class="invite" aria-label="Voir une démonstration"><h4>' + esc(i.titre) + '</h4><p>' + esc(i.texte) + '</p>'
+      + (i.code === 'duree' ? '' : '<details><summary>Que verrai-je en démo ?</summary><p>Un salarié passe de 35 h à 28 h en cours de mois. Quelle date retenir ? Comment le mois est-il découpé ? Que vérifier si la date manque ?</p></details>')
+      + '<a class="btn' + (contexte.ecart || contexte.concorde || contexte.duree ? '' : ' btn--ghost') + '" href="' + RDV + '" target="_blank" rel="noopener" data-cta="comparateur_rgdu_demo_resultat">Demander une démo<span class="sr"> (nouvel onglet)</span></a>'
+      + '<p class="invite-note">En visio, sur un cas concret. Aucun fichier de paie à transmettre pour réserver.</p></aside>';
+  }
+  /* Mobile : le bouton collant du bas s'efface devant l'invitation, une erreur ou une donnée à compléter.
+     Mesure générique, sans le résultat. */
+  var guettes = [];
+  function collant() { d.body.classList.toggle('invite-visible', guettes.some(function (g) { return g.vu; })); }
+  var guetteur = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
+    en.forEach(function (x) {
+      guettes.forEach(function (g) { if (g.el === x.target) g.vu = x.isIntersecting; });
+      if (x.isIntersecting && x.target.classList.contains('invite') && !vus.invitation) { vus.invitation = 1; cap('rgdu_invitation_vue', {}); }
+    });
+    collant();
+  }) : null;
+  function brancherInvitation(zone) {
+    if (!guetteur || zone.closest('[hidden]')) return;   /* un import peut finir pendant qu'un autre onglet est affiché */
+    guetteur.disconnect(); guettes = [];
+    zone.querySelectorAll('.invite, .attente, .gate-err').forEach(function (el) { guettes.push({ el: el, vu: false }); guetteur.observe(el); });
+    collant();
+  }
+  /* Le détail du calcul, replié à l'écran et déplié à l'impression. */
+  function deplier(titre, contenu) { return '<details class="opt calcul"><summary>' + titre + '</summary><div class="in">' + contenu + '</div></details>'; }
+  window.addEventListener('beforeprint', function () { d.querySelectorAll('details.calcul:not([open])').forEach(function (x) { x.open = true; x.setAttribute('data-referme', ''); }); });
+  window.addEventListener('afterprint', function () { d.querySelectorAll('details[data-referme]').forEach(function (x) { x.open = false; x.removeAttribute('data-referme'); }); });
 
   function imprimer(zone) {
     var b = zone.querySelector('[data-imprimer]');
@@ -152,35 +189,34 @@
     return p;
   }
   function afficherBulletin() {
+    cap('rgdu_comparaison', {});   /* au lancement : le suivi ne sait pas comment le contrôle se termine */
     if (bloqueSituations(res)) return;
     var type = radio('typebull');
     if (!type) {
-      res.innerHTML = '<span class="badge b-wa"><i></i>Calcul incomplet</span><h3>Il manque une donnée.</h3>' + liste(['Précisez en haut s\'il s\'agit d\'un mois courant, ou de décembre ou du dernier mois du contrat.']);
-      cap('rgdu_comparaison', { etat: 'incomplet' }); return;
+      res.innerHTML = '<span class="badge b-wa"><i></i>Calcul incomplet</span><h3>Il manque une donnée.</h3>' + liste(['Précisez en haut s\'il s\'agit d\'un mois courant, ou de décembre ou du dernier mois du contrat.']); return;
     }
     if (type === 'fin') {
       res.innerHTML = '<span class="badge b-n"><i></i>À contrôler sur l\'année</span><h3>Ce bulletin porte la régularisation.</h3><p class="say">Un mois pris seul pourrait paraître juste et être faux. Aucun montant n\'est affiché ici.</p><div class="actions"><button class="btn" type="button" data-annee>Contrôler l\'année</button></div>';
-      res.querySelector('[data-annee]').addEventListener('click', function () { onglet(1); $('tab-an').focus(); });
-      cap('rgdu_comparaison', { etat: 'regularisation' }); return;
+      res.querySelector('[data-annee]').addEventListener('click', function () { onglet(1); $('tab-an').focus(); }); return;
     }
     var e = lireBulletin(), r = S.calculerBulletin(e, options()), html;
     if (r.etat !== 'calcule') {
       html = '<span class="badge ' + (r.etat === 'incomplet' ? 'b-wa' : 'b-n') + '"><i></i>' + R.LIBELLES_ETAT[r.etat] + '</span><h3>' + (r.etat === 'incomplet' ? 'Il manque une donnée.' : 'Ce cas sort du simulateur.') + '</h3>' + liste(r.manques || r.raisons);
-      res.innerHTML = html; cap('rgdu_comparaison', { etat: r.etat }); return;
+      res.innerHTML = html; return;
     }
     var paie = val('paie'), comp = paie !== undefined && isFinite(paie), ecart = comp ? R.arrondir(paie - r.reduction, 2) : null;
     var badge, titre, dire, cls = '', base = null;
     if (comp && Math.abs(ecart) > 0.01) base = r.variantes.filter(function (v) { return Math.abs(R.arrondir(paie - v.reduction, 2)) <= 0.01; })[0] || null;
     if (!comp) { badge = 'b-n|Recalcul seul'; titre = 'Voici la réduction du mois.'; dire = 'Ajoutez la réduction portée en paie pour voir l\'écart.'; }
-    else if (Math.abs(ecart) <= 0.01) { badge = 'b-ok|' + (ecart === 0 ? 'Aucun écart' : 'Écart d\'arrondi'); titre = 'Votre paie concorde avec le mois.'; dire = ecart === 0 ? 'Le montant en paie est celui du calcul du mois.' : 'Un centime sépare la paie du recalcul. Il n\'est pas compté.'; cls = 'calm'; }
+    else if (Math.abs(ecart) <= 0.01) { badge = 'b-ok|' + (ecart === 0 ? 'Aucun écart' : 'Écart d\'arrondi'); titre = 'Votre paie concorde avec le mois.'; dire = ecart === 0 ? 'Aucun écart détecté sur les données comparées.' : 'Un centime sépare la paie du recalcul. Il n\'est pas compté.'; cls = 'calm'; }
     else if (base) { badge = 'b-n|Autre base mensuelle'; titre = 'L\'écart vient peut-être de la base.'; dire = 'Le montant en paie est compatible avec une base de ' + base.libelle + '. La base réellement utilisée reste à vérifier.'; }
-    else { badge = (ecart > 0 ? 'b-ko' : 'b-wa') + '|Écart à examiner'; titre = ecart > 0 ? 'La paie applique plus que le recalcul.' : 'La paie applique moins que le recalcul.'; dire = ecart > 0 ? 'Cherchez la cause avant la prochaine paie.' : 'Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, et qu\'aucun abattement d\'anticipation de 15 % au plus n\'est appliqué (BOSS § 1120).'; cls = 'hot'; }
+    else { badge = (ecart > 0 ? 'b-ko' : 'b-wa') + '|Écart à examiner'; titre = ecart > 0 ? 'La paie applique plus que le recalcul.' : 'La paie applique moins que le recalcul.'; dire = S.sensEnClair(ecart) + ' ' + (ecart > 0 ? 'Cherchez la cause avant la prochaine paie.' : 'Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, et qu\'aucun abattement d\'anticipation de 15 % au plus n\'est appliqué (BOSS § 1120).'); cls = 'hot'; }
     var b = badge.split('|');
     html = '<span class="badge ' + b[0] + '"><i></i>' + b[1] + '</span><h3>' + titre + '</h3><p class="say">' + esc(dire) + '</p>';
     html += '<div class="kpis"><div><small>Réduction recalculée</small><b>' + euro(r.reduction) + '</b></div><div><small>En paie</small><b>' + (comp ? euro(paie) : 'non saisie') + '</b></div><div class="' + cls + '"><small>Écart</small><b>' + (comp ? signe(ecart) : '·') + '</b></div></div>';
     html += repartitionHtml(r.repartition);
     html += '<p class="res-note">Contrôle d\'un mois isolé. La régularisation de l\'année se vérifie dans « Une année ».</p>';
-    var det = '<p class="sub">Le calcul, ligne par ligne</p><dl class="hyp">'
+    var det = deplier('Voir le calcul, ligne par ligne', '<dl class="hyp">'
       + '<dt>Rémunération retenue' + (r.ppv ? ', PPV comprise' : '') + '</dt><dd>' + euro(r.remuneration) + '</dd>'
       + '<dt>SMIC de référence du mois</dt><dd>' + euro(r.smicReference) + '</dd>'
       + (r.rapportAbsence < 1 ? '<dt>Rapport d\'absence</dt><dd>' + r.rapportAbsence.toLocaleString('fr-FR', { minimumFractionDigits: 6, maximumFractionDigits: 6 }) + '</dd>' : '')
@@ -188,11 +224,10 @@
       + '<dt>Sous le plafond</dt><dd>' + (r.rapportAbsence === 0 ? 'Absence sur tout le mois' : r.eligible ? 'Oui' : 'Non, réduction nulle') + '</dd>'
       + '<dt>Tdelta</dt><dd>' + coef(r.tdelta) + '</dd><dt>Coefficient</dt><dd>' + coef(r.coefficient) + '</dd>'
       + (r.dfs ? '<dt>Sans abattement</dt><dd>' + euro(r.dfs.sansAbattement) + '</dd><dt>Limite de 130 %</dt><dd>' + euro(r.dfs.limite) + '</dd>' : '')
-      + '</dl><p class="sub">Points à vérifier</p>' + liste(pointsBulletin(r, e, ecart));
-    html += ouvert() ? det + BOUTON_IMPRIMER : porte('un');
+      + '</dl>') + '<p class="sub">Points à vérifier</p>' + liste(pointsBulletin(r, e, ecart));
+    html += ouvert() ? det + BOUTON_IMPRIMER + (comp ? inviter({ ecart: Math.abs(ecart) > 0.01, concorde: true }) : '') : porte('un');
     res.innerHTML = html + pied();
-    brancher(res, afficherBulletin); imprimer(res);
-    cap('rgdu_comparaison', { etat: 'calcule', methode: 'mois', sens: !comp ? 'sans_comparaison' : Math.abs(ecart) <= 0.01 ? 'aucun' : ecart > 0 ? 'paie_superieure' : 'paie_inferieure' });
+    brancher(res, afficherBulletin); imprimer(res); brancherInvitation(res);
     if (mobile()) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); afficherBulletin(); });
@@ -229,6 +264,7 @@
     });
   }
   function afficherAnnee() {
+    cap('rgdu_annee', {});
     if (bloqueSituations(resAn)) return;
     var o = options(); o.debutConfirme = $('an-entree').checked;
     var r = S.calculerAnnee(lireAnnee(), o);
@@ -239,7 +275,7 @@
     var comp = r.ecart !== null, concorde = comp && Math.abs(r.ecart) <= 0.01 * r.mois, base = comp && !concorde ? r.variante : null;
     var h = '<span class="badge ' + (!comp || base ? 'b-n' : concorde ? 'b-ok' : r.ecart > 0 ? 'b-ko' : 'b-wa') + '"><i></i>' + (!comp ? 'Recalcul seul' : concorde ? (r.ecart === 0 ? 'Aucun écart' : 'Écart d\'arrondi') : base ? 'Autre base mensuelle' : 'Écart à examiner') + '</span>';
     h += '<h3>' + (!comp ? 'Droit calculé jusqu\'à ' + r.dernierMois.toLowerCase() + '.' : concorde ? 'Le cumul de la paie concorde.' : base ? 'L\'écart vient peut-être de la base de ' + base + '.' : r.ecart > 0 ? 'La paie a réduit plus que le recalcul sur les cumuls.' : 'La paie a moins réduit que le recalcul.') + '</h3>';
-    h += '<p class="say">Cumul de ' + r.premierMois.toLowerCase() + ' à ' + r.dernierMois.toLowerCase() + '.' + (comp && !concorde && !base && r.ecart > 0 ? ' Si la paie régularise en une fois en fin d\'année, cet écart peut être normal en cours d\'année. Sinon, une reprise est à préparer.' : '') + (comp && !concorde && r.ecart < 0 ? ' Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, ni abattue par anticipation.' : '') + '</p>';
+    h += '<p class="say">Cumul de ' + r.premierMois.toLowerCase() + ' à ' + r.dernierMois.toLowerCase() + '.' + (comp ? ' ' + S.sensEnClair(r.ecart, concorde ? 'aucun' : '') : '') + (comp && !concorde && !base && r.ecart > 0 ? ' Si la paie régularise en une fois en fin d\'année, cet écart peut être normal en cours d\'année. Sinon, une reprise est à préparer.' : '') + (comp && !concorde && r.ecart < 0 ? ' Avant de compléter, vérifiez que la réduction n\'est pas limitée par les cotisations dues, ni abattue par anticipation.' : '') + '</p>';
     h += '<div class="kpis"><div><small>Droit sur les cumuls</small><b>' + euro(r.droit) + '</b></div><div><small>Appliqué en paie</small><b>' + (comp ? euro(r.paie) : 'incomplet') + '</b></div><div class="' + (!comp ? '' : concorde ? 'calm' : 'hot') + '"><small>Écart cumulé</small><b>' + (comp ? signe(r.ecart) : '·') + '</b></div></div>';
     h += repartitionHtml(r.repartition);
     var det = '<p class="sub">Mois par mois, en régularisation progressive</p><div class="tbl-wrap"><table><thead><tr><th>Mois</th><th>Brut cumulé</th><th>SMIC cumulé</th><th>Coefficient</th><th>À appliquer, selon la paie</th><th>En paie</th><th>Écart cumulé</th></tr></thead><tbody>'
@@ -247,10 +283,9 @@
         return '<tr><td>' + l.mois + '</td><td>' + euro(l.cumulRemuneration) + '</td><td>' + euro(l.cumulSmic) + '</td><td>' + coef(l.coefficient) + '</td><td>' + (l.aAppliquer === null ? 'paie antérieure manquante' : signe(l.aAppliquer)) + '</td><td>' + (l.reductionPaie === null ? '·' : euro(l.reductionPaie)) + '</td><td>' + (l.ecartCumule === null ? '·' : signe(l.ecartCumule)) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     det += '<p class="res-note">Les cumuls portent sur un même contrat, depuis janvier ou depuis l\'embauche. Un nouveau contrat distinct repart de zéro : contrôlez-le à part. Un CDD renouvelé ou transformé en CDI continue les mêmes cumuls. Un mois sans salaire se saisit à 0 avec le mois complet et la retenue.</p>';
-    h += ouvert() ? det + BOUTON_IMPRIMER : porte('an');
+    h += ouvert() ? det + BOUTON_IMPRIMER + (comp ? inviter({ ecart: !concorde, concorde: true }) : '') : porte('an');
     resAn.innerHTML = h + pied();
-    brancher(resAn, afficherAnnee); imprimer(resAn);
-    cap('rgdu_annee', { mois: r.mois > 6 ? '7-12' : '1-6', ecart: comp && !concorde });
+    brancher(resAn, afficherAnnee); imprimer(resAn); brancherInvitation(resAn);
     resAn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   $('go-an').addEventListener('click', afficherAnnee);
@@ -275,9 +310,9 @@
   });
 
   /* ---------- Un fichier ---------- */
-  var sortieLot = $('res-lot'), dernier = null;
+  var sortieLot = $('res-lot'), dernier = null, rappel = '';
   var PILL = { base: 'b-n', aucun: 'b-ok', paie_superieure: 'b-ko', paie_inferieure: 'b-wa' };
-  var LECTURE = { aucun: 'Concorde', base: 'Autre base', paie_superieure: 'Au-dessus du recalcul', paie_inferieure: 'Sous le recalcul' };
+  var LECTURE = { aucun: 'Aucun écart', base: 'Autre base', paie_superieure: 'Au-dessus du recalcul', paie_inferieure: 'Sous le recalcul' };
 
   /* Lecture d'un classeur .xlsx dans le navigateur : archive ZIP, première feuille. */
   function lireXlsx(buffer) {
@@ -333,6 +368,7 @@
             for (var j = 0; j < lettres.length; j++) col = col * 26 + lettres.charCodeAt(j) - 64;
             var format = zeros[+c.getAttribute('s') || 0];
             var type = c.getAttribute('t'), brut = tous(c, 'v')[0], valeur = brut ? brut.textContent : tous(c, 't').map(function (t) { return t.textContent; }).join('');
+            if (type === 'e' && col > 0) (ligne.erreurs = ligne.erreurs || {})[col - 1] = true;   /* #N/A et toute autre erreur Excel */
             if (type === 's') valeur = chaines[+valeur] || '';
             else if (brut && (!type || type === 'n')) valeur = Math.round(parseFloat(valeur) * 1e6) / 1e6;
             if (format && typeof valeur === 'number' && valeur >= 0 && valeur % 1 === 0) valeur = String(valeur).padStart(format, '0');   /* matricule 0001 */
@@ -340,6 +376,7 @@
             if (col > 200 && String(valeur).trim() !== '') throw new Error('Des données dépassent la colonne GR : réduisez le fichier. Rien n\'a été contrôlé.');
             if (col > 0 && col <= 200) ligne[col - 1] = valeur;
           });
+          ligne.numero = parseInt(rang.getAttribute('r'), 10) || 0;   /* la ligne telle qu'Excel l'affiche */
           return ligne;
         });
         lues.feuilles = feuilles;
@@ -349,8 +386,14 @@
     });
   }
 
-  function erreurLot(message) { sortieLot.innerHTML = '<p class="gate-err" role="alert">' + esc(message) + '</p>'; }
-  function controler(rangs) {
+  function annoncer(texte) { $('lot-etat').textContent = texte; }
+  function erreurLot(message) { dernier = null; rappel = ''; annoncer(''); sortieLot.innerHTML = '<p class="gate-err" role="alert">' + esc(message) + '</p>'; brancherInvitation(sortieLot); }
+  function pluriel(n, un, des) { return n + ' ' + (n > 1 ? des : un); }
+  /* source : « collage » ou « fichier ». La même lecture et le même contrôle servent aux trois chemins (collage, CSV, Excel). */
+  var lectureEnCours = 0, lecture = false;   /* une lecture de fichier dépassée par une autre action ne doit rien afficher */
+  function controler(rangs, source) {
+    cap('rgdu_lot', {});
+    lectureEnCours++; lecture = false; dernier = null; rappel = ''; annoncer('');
     if (bloqueSituations(sortieLot)) return;
     var o = options();
     if (!o.fnal) return erreurLot("Choisissez d'abord le taux de FNAL.");
@@ -358,23 +401,109 @@
     var t = S.lireTableau(rangs);
     if (t.erreur) return erreurLot(t.erreur);
     o.debutConfirme = $('lot-entrees').checked;
-    var s = S.controlerFichier(t, o);
+    afficherLot(t, o, source, rangs.feuilles);
+  }
+
+  function titreLot(s) {
+    if (!s.compares) return 'Aucun contrat comparable';
+    var p = [];
+    if (s.enEcart) p.push(pluriel(s.enEcart, 'contrat avec un écart', 'contrats avec un écart'));
+    if (s.autreBase) p.push(s.autreBase + ' sur une autre base mensuelle');
+    if (!p.length) p.push(s.arrondis ? 'Aucun écart au-delà d\'un centime par mois' : s.partiel ? 'Aucun écart sur les contrats comparés' : 'Aucun écart détecté sur les données comparées');
+    if (s.aCompleter) p.push(pluriel(s.aCompleter, 'salarié à compléter', 'salariés à compléter'));
+    else if (s.horsPerimetre) p.push(pluriel(s.horsPerimetre, 'salarié hors périmètre', 'salariés hors périmètre'));
+    return p.join(', ');
+  }
+  function listeSalaries(rs) {
+    var max = 50;
+    function li(r) {
+      return '<li><strong>' + esc(r.identifiant) + '</strong> · ' + esc(r.detail) + (typeof r.paieImportee === 'number' ? ' Réduction en paie ' + (r.importPartiel ? 'connue' : 'importée') + ' : ' + euro(r.paieImportee) + '.' : '') + '</li>';
+    }
+    return '<ul>' + rs.slice(0, max).map(li).join('') + '</ul>'
+      + (rs.length > max ? '<details><summary>' + (rs.length - max > 1 ? 'Voir les ' + (rs.length - max) + ' autres' : 'Voir le dernier') + '</summary><ul>' + rs.slice(max).map(li).join('') + '</ul></details>' : '');
+  }
+  /* Ce qui n'entre pas dans les totaux, avec l'action utile. */
+  function attenteHtml(s, source) {
+    function de(statut) { return s.resultats.filter(function (r) { return r.statut === statut; }); }
+    var h = '', confirmer = de('contrat_a_confirmer'), uniques = de('contrat_unique'), autres = de('incomplet').concat(de('paie_absente')), hors = de('hors_perimetre');
+    if (confirmer.length) {
+      h += '<h4>Contrat à confirmer</h4>' + listeSalaries(confirmer)
+        + '<p>Vérifiez le contrat initial et, si nécessaire, son avenant. Si le CDD a été renouvelé ou transformé en CDI, reprenez le numéro du contrat initial. S\'il s\'agit d\'un contrat distinct, indiquez son propre numéro. '
+        + (confirmer.length === 1 ? esc(confirmer[0].identifiant) + ' reste' : 'Ces salariés restent') + ' hors des totaux en attendant votre confirmation.</p>';
+    }
+    if (uniques.length) {
+      h += '<h4>Un seul contrat, ou plusieurs\u00a0?</h4>' + listeSalaries(uniques)
+        + '<p>Un nouveau contrat repart de zéro, un CDD renouvelé continue ses cumuls. Confirmez qu\'un seul contrat couvre ces mois, ou complétez les numéros. ' + (uniques.length === 1 ? 'Ce salarié reste' : 'Ces ' + uniques.length + ' salariés restent') + ' hors des totaux en attendant votre réponse.</p>'
+        + '<div class="actions"><button class="btn btn--long" type="button" data-confirmer>' + (uniques.length === 1 ? 'Je confirme qu\'un seul contrat couvre les mois indiqués' : 'Je confirme pour ces ' + uniques.length + ' salariés : un seul contrat chacun') + '</button></div>';
+    }
+    if (autres.length) h += '<h4>Données à compléter</h4>' + listeSalaries(autres);
+    if (s.aCompleter) {
+      h += '<div class="actions"><button class="btn btn--long' + (uniques.length ? ' btn--ghost' : '') + '" type="button" data-completer>'
+        + (source === 'fichier' ? 'Corriger et réimporter le fichier' : s.aCompleter === uniques.length ? 'Compléter les numéros de contrat' : 'Compléter les données') + '</button></div>';
+    }
+    if (hors.length) h += '<h4>Hors périmètre</h4>' + listeSalaries(hors);
+    return h ? '<div class="attente">' + h + '</div>' : '';
+  }
+  function ligneLot(r) {
+    function td(titre, contenu) { return '<td data-l="' + titre + '">' + contenu + '</td>'; }
+    var dit = r.sens === 'base' ? S.sensEnClair(r.ecart) + ' ' + r.detail : r.ecart === null ? r.detail : S.sensEnClair(r.ecart, r.sens);
+    return '<tr>' + td('Matricule', esc(r.salarie)) + td('Contrat', r.contrat ? esc(r.contrat) : '·') + td('Période', r.periode ? esc(r.periode) : 'Mois isolé')
+      + td('Rémunération', euro(r.remuneration)) + td('Recalcul', euro(r.droit)) + td('En paie', r.paie === null ? '·' : euro(r.paie)) + td('Écart', r.ecart === null ? '·' : signe(r.ecart))
+      + '<td>' + (r.sens ? '<span class="pill ' + PILL[r.sens] + '">' + (r.sens === 'aucun' && r.ecart !== 0 ? 'Arrondi' : LECTURE[r.sens]) + '</span>' : '<span class="pill b-n">Non comparé</span>') + '<span class="dit">' + esc(dit) + '</span></td></tr>';
+  }
+
+  function afficherLot(t, o, source, feuilles) {
+    var s = S.controlerFichier(t, o), total = s.partiel ? ' · total partiel' : '';
     dernier = s;
-    var h = '<div class="kpis" style="margin-top:24px"><div><small>Salariés ou contrats contrôlés</small><b>' + s.total + '</b></div><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : 'calm') + '"><small>Sous le recalcul, avant plafond</small><b>' + euro(s.aVerser) + '</b></div></div>';
-    h += '<p class="lot-sum"><span style="color:var(--ok)">' + s.concordants + ' sans écart</span>' + (s.arrondis ? '<span>' + s.arrondis + ' à l\'arrondi (' + signe(s.totalArrondis) + ', un centime par mois toléré)</span>' : '') + (s.autreBase ? '<span>' + s.autreBase + ' sur une autre base mensuelle</span>' : '') + '<span style="color:var(--ko)">' + s.enEcart + ' avec écart</span><span style="color:var(--grey)">' + s.nonCompares + ' non comparé' + (s.nonCompares > 1 ? 's' : '') + '</span><span style="color:var(--grey)">' + (s.annuel ? 'Régularisation sur les mois du fichier' : 'Mois isolé') + '</span></p>';
-    if (rangs.feuilles > 1) h += '<p class="res-note"><strong>Seule la première feuille du classeur a été lue.</strong></p>';
+    var lignes = [];
+    s.resultats.forEach(function (r) { (r.lignesACompleter || []).forEach(function (n) { if (r.statut === 'contrat_a_confirmer') lignes.push(n); }); });
+    lignes.sort(function (x, y) { return x - y; });
+    rappel = lignes.length ? 'Au dernier contrôle, le numéro de contrat était à compléter ou à harmoniser ' + (lignes.length > 1 ? 'aux lignes ' : 'à la ligne ') + S.enumerer(lignes.slice(0, 20).map(String)) + (lignes.length > 20 ? ' (et ' + (lignes.length - 20) + ' autres)' : '') + '.' : '';
+
+    var h = '<h3 tabindex="-1">' + titreLot(s) + '</h3>';
+    h += '<div class="kpis"><div><small>Salariés importés</small><b>' + s.salaries + '</b></div><div><small>Contrats comparés</small><b>' + s.compares + '</b></div><div><small>Salariés à compléter</small><b>' + s.aCompleter + '</b></div></div>';
+    if (s.compares) {
+      if (s.inclus) h += '<div class="kpis deux"><div class="' + (s.aReprendre ? 'hot' : '') + '"><small>Au-dessus du recalcul' + total + '</small><b>' + euro(s.aReprendre) + '</b></div><div class="' + (s.aVerser ? 'hot' : '') + '"><small>Sous le recalcul, avant plafond' + total + '</small><b>' + euro(s.aVerser) + '</b></div></div>';
+      h += '<p class="lot-sum"><span style="color:var(--ok)">' + s.concordants + ' sans écart</span>' + (s.arrondis ? '<span>' + s.arrondis + ' à l\'arrondi, un centime par mois toléré, hors totaux</span>' : '') + (s.autreBase ? '<span>' + s.autreBase + ' sur une autre base mensuelle, hors totaux</span>' : '') + '<span style="color:var(--ko)">' + s.enEcart + ' avec écart</span>' + (s.horsPerimetre ? '<span style="color:var(--grey)">' + pluriel(s.horsPerimetre, 'salarié', 'salariés') + ' hors périmètre</span>' : '') + '<span style="color:var(--grey)">' + (s.annuel ? 'Régularisation sur les mois du fichier' : 'Mois isolé') + '</span></p>';
+      if (!s.inclus) h += '<p class="res-note">Aucun montant à totaliser' + (s.autreBase ? ' : la paie semble utiliser une autre base mensuelle, à vérifier.' : '.') + '</p>';
+      else if (s.partiel) h += '<p class="res-note"><strong>Total partiel.</strong> Il porte sur ' + (s.inclus > 1 ? s.inclus + ' contrats' : 'un seul contrat') + '. Les deux montants ne se compensent pas.</p>';
+    } else h += '<p class="res-note">' + (s.aCompleter ? 'Aucun écart ne peut être annoncé : complétez d\'abord les données ci-dessous.' : 'Ces cas sortent du simulateur : aucun montant n\'est recalculé, pour ne pas vous donner un chiffre faux.') + '</p>';
+    if (o.contratUniqueConfirme) h += '<p class="res-note">Vous avez confirmé un seul contrat par salarié pour les lignes sans numéro. Cette confirmation tombe si les données changent.</p>';
+    h += attenteHtml(s, source);
+    if (feuilles > 1) h += '<p class="res-note"><strong>Seule la première feuille du classeur a été lue.</strong></p>';
     if (s.aVerser) h += '<p class="res-note">« Sous le recalcul » ne veut pas dire indu : vérifiez le plafond des cotisations dues et un éventuel abattement d\'anticipation de 15 % au plus (BOSS § 1120).</p>';
     if (t.ignorees.length) h += '<p class="res-note">Colonnes sans effet sur le calcul, non lues : ' + esc(t.ignorees.join(', ')) + '.</p>';
-    h += '<div class="tbl-wrap"><table><thead><tr><th>Matricule</th><th>Mois</th><th>Rémunération</th><th>Recalcul</th><th>En paie</th><th>Écart</th><th>Lecture</th></tr></thead><tbody>'
-      + s.resultats.slice(0, 200).map(function (r) {
-        if (r.etat !== 'calcule') return '<tr><td>' + esc(r.identifiant) + '</td><td colspan="5" style="text-align:left;white-space:normal">' + esc(r.detail) + '</td><td><span class="pill b-n">' + R.LIBELLES_ETAT[r.etat] + '</span></td></tr>';
-        return '<tr><td>' + esc(r.identifiant) + '</td><td>' + r.mois + '</td><td>' + euro(r.remuneration) + '</td><td>' + euro(r.droit) + '</td><td>' + (r.paie === null ? '·' : euro(r.paie)) + '</td><td>' + (r.ecart === null ? '·' : signe(r.ecart)) + '</td><td>' + (r.sens ? '<span class="pill ' + PILL[r.sens] + '">' + LECTURE[r.sens] + '</span>' : '<span class="pill b-n">Non comparé</span>') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
-    if (s.resultats.length > 200) h += '<p class="res-note">Les 200 plus gros écarts sont affichés. L\'export contient tout.</p>';
+    var calcules = s.resultats.filter(function (r) { return r.etat === 'calcule'; });
+    if (calcules.length) {
+      h += '<div class="tbl-wrap lot-table"><table><thead><tr><th>Matricule</th><th>Contrat</th><th>Période</th><th>Rémunération</th><th>Recalcul</th><th>En paie</th><th>Écart</th><th>Lecture</th></tr></thead><tbody>' + calcules.slice(0, 200).map(ligneLot).join('') + '</tbody></table></div>';
+      if (calcules.length > 200) h += '<p class="res-note">Les 200 plus gros écarts sont affichés. L\'export contient tout.</p>';
+    }
     h += '<div class="actions" style="margin-top:18px"><button class="btn btn--ghost" type="button" id="csv">Exporter tous les résultats</button></div>';
+    h += inviter({ ecart: s.enEcart + s.autreBase > 0, partiel: s.nonCompares > 0, contrat: s.contratsAConfirmer + s.contratsUniques > 0, donnees: s.aCompleter > 0, concorde: s.compares > 0 && !s.partiel });
     sortieLot.innerHTML = h + pied();
+    annoncer(titreLot(s) + '.');
     $('csv').addEventListener('click', exporter);
-    cap('rgdu_lot', { lignes: s.total <= 10 ? '1-10' : s.total <= 50 ? '11-50' : '51+', avec_ecart: s.enEcart > 0, annuel: s.annuel });
+    brancherInvitation(sortieLot);
+    var ok = sortieLot.querySelector('[data-confirmer]'), suite = sortieLot.querySelector('[data-completer]');
+    if (ok) ok.addEventListener('click', function () {
+      /* La confirmation ne vaut que pour ce tableau et ces réglages : elle n'est gardée nulle part. */
+      afficherLot(t, Object.assign({}, o, { contratUniqueConfirme: true }), source, feuilles);
+      sortieLot.querySelector('h3').focus();
+    });
+    if (suite) suite.addEventListener('click', function () { completer(source, s); });
+  }
+  /* Collage : la zone de texte, sur la première ligne en cause. Fichier : le sélecteur. */
+  function completer(source, s) {
+    if (source === 'fichier') { $('depot').scrollIntoView({ block: 'center' }); $('fichier').focus({ preventScroll: true }); return; }
+    var zone = $('lot'), premiere = 0;
+    s.resultats.forEach(function (r) { (r.lignesACompleter || []).forEach(function (n) { if (!premiere || n < premiere) premiere = n; }); });
+    zone.closest('details').open = true;
+    zone.scrollIntoView({ block: 'center' }); zone.focus({ preventScroll: true });
+    if (premiere) {
+      var avant = zone.value.split('\n').slice(0, premiere - 1).join('\n').length + (premiere > 1 ? 1 : 0), fin = zone.value.indexOf('\n', avant);
+      zone.setSelectionRange(avant, fin < 0 ? zone.value.length : fin);
+      zone.scrollTop = Math.max(0, (premiere - 3) * 22);
+    }
   }
   function exporter() {
     if (!dernier) return;
@@ -387,9 +516,12 @@
   }
   function lireFichier(f) {
     if (!f) return;
+    var moi = ++lectureEnCours; dernier = null; rappel = ''; annoncer('');
+    lecture = false; $('nom-fichier').textContent = '';
     if (f.size > 8e6) return erreurLot('Fichier trop volumineux : 8 Mo au maximum.');
     $('nom-fichier').textContent = f.name;
-    var lecture = /\.xlsx$/i.test(f.name)
+    lecture = true;
+    var contenu = /\.xlsx$/i.test(f.name)
       ? f.arrayBuffer().then(lireXlsx)
       : f.arrayBuffer().then(function (b) {
         var t = new TextDecoder('utf-8').decode(b);
@@ -397,23 +529,28 @@
         return S.lireTexte(t);
       });
     sortieLot.innerHTML = '';
-    lecture.then(controler).catch(function (e) { dernier = null; erreurLot(e && / /.test(e.message || '') && /[.]$/.test(e.message) ? e.message : 'Ce fichier n\'a pas pu être lu. Enregistrez-le en .xlsx ou en .csv, puis recommencez.'); });
+    $('lot').closest('details').open = false;   /* une seule source à l'écran : le fichier */
+    contenu.then(function (rangs) { if (moi === lectureEnCours) controler(rangs, 'fichier'); }, function (e) {
+      if (moi !== lectureEnCours) return;
+      lecture = false;
+      erreurLot(e && / /.test(e.message || '') && /[.]$/.test(e.message) ? e.message : 'Ce fichier n\'a pas pu être lu. Enregistrez-le en .xlsx ou en .csv, puis recommencez.');
+    });
   }
   var depot = $('depot');
   $('fichier').addEventListener('change', function () { lireFichier(this.files[0]); this.value = ''; });
   ['dragenter', 'dragover'].forEach(function (n) { depot.addEventListener(n, function (e) { e.preventDefault(); depot.classList.add('survol'); }); });
   ['dragleave', 'drop'].forEach(function (n) { depot.addEventListener(n, function (e) { e.preventDefault(); depot.classList.remove('survol'); }); });
   depot.addEventListener('drop', function (e) { lireFichier(e.dataTransfer.files[0]); });
-  $('go-lot').addEventListener('click', function () { controler(S.lireTexte($('lot').value)); });
+  $('go-lot').addEventListener('click', function () { $('nom-fichier').textContent = ''; controler(S.lireTexte($('lot').value), 'collage'); });
 
   var MODELE = 'Matricule;Contrat;Mois;Heures hebdo;Heures sup;Rémunération brute hors PPV;PPV;Rémunération sans absence;Rémunération due;Réduction en paie\n';
   function exemple() {
     var du = function (m) { return String(S.calculerBulletin(m, { fnal: 'fnal010' }).reduction).replace('.', ','); };
     var l = [MODELE.trim()];
     ['01', '02', '03'].forEach(function (m) {
-      l.push('A01;;' + m + ';35;0;2200;;;;' + du({ remuneration: 2200 }));
-      l.push('A02;;' + m + ';28;8;1691,73;;;;633,38');
-      l.push('A03;;' + m + ';35;0;2650;;;;300');
+      l.push('A01;1;' + m + ';35;0;2200;;;;' + du({ remuneration: 2200 }));
+      l.push('A02;1;' + m + ';28;8;1691,73;;;;633,38');
+      l.push('A03;1;' + m + ';35;0;2650;;;;300');
     });
     return l.join('\n');
   }
@@ -421,15 +558,25 @@
   $('exemple-lot').addEventListener('click', function () {
     perimerTout();
     d.querySelector('input[name="fnal"][value="fnal010"]').checked = true; $('lot-ok').checked = true;
-    $('lot').value = exemple(); controler(S.lireTexte($('lot').value));
+    $('lot').value = exemple(); $('nom-fichier').textContent = ''; controler(S.lireTexte($('lot').value), 'collage');
   });
 
   /* ---------- Une donnée change : le résultat affiché n'est plus valable ---------- */
-  var PERIME = '<p class="res-note"><strong>Les données ont changé.</strong> Relancez le contrôle.</p>';
+  var PERIME = '<p class="res-note" data-perime><strong>Les données ont changé.</strong> Relancez le contrôle.</p>';
   function perimer(zone) {
-    if (!zone.innerHTML || zone.innerHTML === PERIME || zone.querySelector('.res-empty')) return;
+    if (zone === sortieLot && lecture) {
+      lectureEnCours++; lecture = false; $('nom-fichier').textContent = '';
+      erreurLot('Lecture du fichier annulée : les données ou les réglages ont changé. Importez-le de nouveau.');
+      sortieLot.firstChild.setAttribute('data-perime', ''); return;
+    }
+    if (!zone.innerHTML || zone.querySelector('[data-perime], .res-empty')) return;
     zone.innerHTML = PERIME;
-    if (zone === sortieLot) dernier = null;
+    d.body.classList.remove('invite-visible');
+    if (zone === sortieLot) {
+      dernier = null;
+      if (rappel) zone.insertAdjacentHTML('beforeend', '<p class="res-note">' + esc(rappel) + '</p>');
+      $('lot-etat').textContent = 'Les données ont changé. Relancez le contrôle.';
+    }
   }
   function surChangement(e) {
     var x = e.target;

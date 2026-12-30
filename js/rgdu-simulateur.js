@@ -204,9 +204,10 @@
   /* Titres acceptés, à l'identique (accents, majuscules et « (€) » indifférents). Aucun mot-clé deviné :
      un titre inconnu fait refuser le fichier, pour ne jamais prendre une colonne pour une autre. */
   var IDENTIFIANTS = ['matricule', 'matricule salarie', 'identifiant', 'code salarie', 'id', 'salarie', 'nom', 'nom salarie'];
-  var SANS_EFFET = ['nom', 'nom salarie', 'prenom', 'nom prenom', 'nom et prenom', 'salarie', 'service', 'etablissement'];
+  var SANS_EFFET = ['nom', 'nom salarie', 'prenom', 'nom prenom', 'nom et prenom', 'salarie', 'service'];
   var COLONNES = {
     societe: ['societe', 'employeur', 'siren', 'siren employeur', 'entreprise'],
+    etablissement: ['etablissement'],
     contrat: ['contrat', 'numero de contrat', 'n° de contrat', 'no de contrat', 'n. de contrat'],
     mois: ['mois', 'periode', 'mois de paie', 'periode de paie', 'mois d.emploi', 'periode d.emploi'],
     reductionPaie: ['reduction en paie', 'reduction', 'reduction portee en paie', 'reduction appliquee', 'reduction appliquee en paie', 'reduction generale', 'reduction rgdu', 'reduction rgdu en paie', 'rgdu', 'rgdu en paie', 'rgdu appliquee', 'montant rgdu', 'allegement', 'allegement en paie', 'fillon'],
@@ -220,6 +221,7 @@
     forfaitJours: ['forfait jours', 'forfait en jours', 'jours du forfait'],
     remuneration: ['remuneration', 'remuneration brute', 'remuneration hors ppv', 'remuneration brute hors ppv', 'brut', 'brut hors ppv', 'brut mensuel', 'brut soumis', 'salaire', 'salaire brut', 'salaire brut hors ppv', 'assiette', 'assiette des cotisations']
   };
+  var ERREUR_TABLEUR = /^#(N\/A|N\/D|REF!|VALUE!|VALEUR!|NAME\?|NOM\?|DIV\/0!|NUM!|NOMBRE!|NULL!|NUL!|SPILL!|CALC!|FIELD!|BLOCKED!|CONNECT!|UNKNOWN!|BUSY!|GETTING_DATA)$/i;
   function titreDe(s) { return nettoyer(s).replace(/\s*\((?:€|eur|euros|en euros)\)$/, '').replace(/\s+/g, ' '); }
   function nettoyer(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '.').trim(); }
 
@@ -250,7 +252,13 @@
   /* rangs : tableau de lignes, chaque ligne étant un tableau de cellules (texte ou nombre). */
   function lireTableau(rangs) {
     if (rangs.erreur) return { erreur: rangs.erreur };
-    var utiles = rangs.filter(function (r) { return r && r.some(function (c) { return String(c === undefined ? '' : c).trim() !== ''; }); });
+    /* Numéro de ligne de la source, titre et lignes vides compris : celui que l'utilisateur voit dans son fichier. */
+    var numeros = [];
+    var utiles = rangs.filter(function (r, k) {
+      var garde = r && r.some(function (c) { return String(c === undefined ? '' : c).trim() !== ''; });
+      if (garde) numeros.push(r.numero || k + 1);
+      return garde;
+    });
     if (!utiles.length) return { erreur: 'Le fichier ne contient aucune ligne.' };
     var tete = Array.prototype.map.call(utiles[0], titreDe), carte = {}, ignorees = [], inconnues = [], prises = {}, doubles = [];
     IDENTIFIANTS.some(function (nom) {
@@ -279,26 +287,33 @@
     if (doubles.length) return { erreur: 'Deux colonnes pour la même donnée : ' + doubles.join(', ') + '. Gardez-en une seule, ou utilisez le modèle.' };
     if (carte.remuneration === undefined) return { erreur: 'Aucune colonne de rémunération reconnue. La première ligne doit porter les titres : utilisez le modèle.' };
     if (carte.identifiant === undefined) return { erreur: 'Aucune colonne « Matricule » reconnue : utilisez le modèle.' };
+    /* Cumuler des mois sur un nom mélangerait deux homonymes. */
+    if (carte.mois !== undefined && (/^nom/.test(tete[carte.identifiant]) || (tete[carte.identifiant] === 'salarie' && (tete.indexOf('prenom') >= 0 || utiles.slice(1).some(function (r) { return !/\d/.test(String(r[carte.identifiant] === undefined ? '0' : r[carte.identifiant])); }))))) {
+      return { erreur: 'Sur plusieurs mois, un nom ne suffit pas : deux homonymes seraient mélangés. Ajoutez une colonne « Matricule ». Rien n\'a été contrôlé.' };
+    }
     /* Classeur : un matricule dont l'affichage dépend d'un format de nombre non lu ne se devine pas. */
     var formats = rangs.formats || {};
-    if (formats[carte.identifiant] || (carte.contrat !== undefined && formats[carte.contrat])) {
-      return { erreur: 'La colonne du matricule ou du contrat porte un format de nombre particulier. Mettez-la au format Texte, puis recommencez. Rien n\'a été contrôlé.' };
+    if (['identifiant', 'contrat', 'societe', 'etablissement'].some(function (k) { return carte[k] !== undefined && formats[carte[k]]; })) {
+      return { erreur: 'La colonne du matricule, du contrat, de la société ou de l\'établissement porte un format de nombre particulier. Mettez-la au format Texte, puis recommencez. Rien n\'a été contrôlé.' };
     }
+    if (utiles.length < 2) return { erreur: 'Le fichier ne contient que les titres, aucune ligne de paie.' };
     var lignes = [];
     for (var i = 1; i < utiles.length; i++) {
-      var r = utiles[i], l = { ligne: i + 1 };
+      var r = utiles[i], l = { ligne: numeros[i] };
       Object.keys(carte).forEach(function (k) {
         var v = r[carte[k]];
         if (v === undefined || v === null || String(v).trim() === '') return;
-        if (k === 'identifiant' || k === 'contrat' || k === 'societe') l[k] = String(v).trim();
+        if (k === 'identifiant' || k === 'contrat' || k === 'societe' || k === 'etablissement') l[k] = String(v).trim();
         else if (k === 'mois') l[k] = lireMois(v);
         else l[k] = typeof v === 'number' ? v : R.lireNombre(String(v));
       });
-      if (!l.identifiant) return { erreur: 'Ligne ' + (i + 1) + ' : matricule vide. Chaque ligne doit en porter un.' };
+      var fautive = ['identifiant', 'contrat', 'societe', 'etablissement'].filter(function (k) { return (r.erreurs && r.erreurs[carte[k]]) || ERREUR_TABLEUR.test(l[k] || ''); })[0];
+      if (fautive) return { erreur: 'Ligne ' + l.ligne + ' : la cellule « ' + String(utiles[0][carte[fautive]]).trim() + ' » contient une erreur de tableur' + (l[fautive] ? ' (' + l[fautive] + ')' : '') + '. Corrigez-la, puis recommencez. Rien n\'a été contrôlé.' };
+      if (!l.identifiant) return { erreur: 'Ligne ' + l.ligne + ' : matricule vide. Chaque ligne doit en porter un.' };
       /* Colonne de durée présente mais cellule vide : on ne suppose pas un temps plein (BOSS, § 670). */
       if (carte.heuresHebdo !== undefined && l.heuresHebdo === undefined && !(l.forfaitJours > 0)) l.dureeVide = true;
       /* Colonne société présente : une cellule vide mélangerait deux employeurs (BOSS, § 1070). */
-      if (carte.societe !== undefined && !l.societe) return { erreur: 'Ligne ' + (i + 1) + ' : société vide. Quand la colonne existe, chaque ligne doit la renseigner. Rien n\'a été contrôlé.' };
+      if (carte.societe !== undefined && !l.societe) return { erreur: 'Ligne ' + l.ligne + ' : société vide. Quand la colonne existe, chaque ligne doit la renseigner. Rien n\'a été contrôlé.' };
       lignes.push(l);
     }
     var formes = {};
@@ -314,20 +329,22 @@
     var s = String(texte || '').replace(/^\ufeff/, '');
     var premiere = s.split(/\r\n|\n|\r/).filter(function (l) { return l.trim(); })[0] || '';
     var sep = premiere.indexOf('\t') >= 0 ? '\t' : ';';
-    var rangs = [], rang = [], champ = '', guillemets = false, ferme = false, malForme = 0;
+    var rangs = [], rang = [], champ = '', guillemets = false, ferme = false, malForme = 0, physique = 1;
+    rang.numero = 1;   /* un champ entre guillemets peut contenir des retours à la ligne */
     for (var i = 0; i < s.length; i++) {
       var c = s[i];
+      if (c === '\n' || (c === '\r' && s[i + 1] !== '\n')) physique++;
       if (guillemets) {
         if (c === '"' && s[i + 1] === '"') { champ += '"'; i++; }
         else if (c === '"') { guillemets = false; ferme = true; }
         else champ += c;
       } else if (ferme && c !== sep && c !== '\n' && c !== '\r') {
-        if (c !== ' ' && !malForme) malForme = rangs.length + 1;      /* texte après le guillemet fermant */
+        if (c !== ' ' && !malForme) malForme = physique;      /* texte après le guillemet fermant */
       } else if (c === '"' && champ.trim() === '') { guillemets = true; champ = ''; }
       else if (c === sep) { rang.push(champ.trim()); champ = ''; ferme = false; }
       else if (c === '\n' || c === '\r') {
-        if (c === '\r' && s[i + 1] === '\n') i++;
-        rang.push(champ.trim()); rangs.push(rang); rang = []; champ = ''; ferme = false;
+        if (c === '\r' && s[i + 1] === '\n') { i++; physique++; }
+        rang.push(champ.trim()); rangs.push(rang); rang = []; rang.numero = physique; champ = ''; ferme = false;
       } else champ += c;
     }
     rang.push(champ.trim()); rangs.push(rang);
@@ -337,79 +354,228 @@
     for (var n = 0; n < rangs.length; n++) {
       if (!rangs[n].some(function (x) { return x !== ''; })) continue;
       if (!attendu) attendu = rangs[n].length;
-      else if (rangs[n].length !== attendu) { rangs.erreur = 'Ligne ' + (n + 1) + ' : ' + rangs[n].length + ' colonnes au lieu de ' + attendu + '. Rien n\'a été contrôlé.'; break; }
+      else if (rangs[n].length !== attendu) { rangs.erreur = 'Ligne ' + rangs[n].numero + ' : ' + rangs[n].length + ' colonnes au lieu de ' + attendu + '. Rien n\'a été contrôlé.'; break; }
     }
     return rangs;
   }
 
   function sens(ecart, tolerance) { return Math.abs(ecart) <= tolerance ? 'aucun' : ecart > 0 ? 'paie_superieure' : 'paie_inferieure'; }
 
+  function montant(x) { return Math.abs(x).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€'; }
+  function enumerer(t) { return t.length < 2 ? t.join('') : t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1]; }
+  function nomsMois(indices) { return enumerer(indices.map(function (i) { return MOIS[i].toLowerCase(); })); }
+  function depuis(mois) { return (/^[aeiouyàâéèêîôû]/i.test(mois) ? 'd\'' : 'de ') + mois.toLowerCase(); }   /* d'août, de septembre */
+  function lignesEnClair(n) { return (n.length > 1 ? 'lignes ' : 'ligne ') + enumerer(n.map(String)); }
+
+  /* Le sens d'un écart, en toutes lettres. Écart = réduction en paie moins réduction recalculée. */
+  function sensEnClair(ecart, lecture) {
+    if (ecart === null || ecart === undefined) return '';
+    if (ecart === 0) return 'Aucun écart détecté sur les données comparées.';
+    if (lecture === 'aucun') return "Écart d'arrondi de " + montant(ecart) + ', toléré.';
+    return ecart > 0 ? 'La réduction en paie dépasse le recalcul de ' + montant(ecart) + '.'
+      : 'La réduction en paie est inférieure de ' + montant(ecart) + ' au recalcul avant plafond.';
+  }
+
+  var LIBELLES = { calcule: 'Calculé', incomplet: 'Données à compléter', hors_perimetre: 'Hors périmètre',
+    contrat_a_confirmer: 'Contrat à confirmer', contrat_unique: 'Contrat unique à confirmer', paie_absente: 'Réduction en paie à compléter' };
+
+  /* Deux écritures du même numéro (« 1 » et « 01 », « cdd1 » et « CDD 1 ») : on ne fusionne pas, on demande. */
+  function formeContrat(c) { return c.toLowerCase().replace(/\s+/g, '').replace(/^0+(?=.)/, ''); }
+
+  /* Rattachement des mois aux contrats, salarié par salarié (R20). Renvoie null si les numéros suffisent,
+     sinon l'état du salarié et les lignes en cause. Aucun rattachement n'est déduit de la chronologie. */
+  function rattachement(lignes) {
+    var sans = lignes.filter(function (l) { return !l.contrat; });
+    if (sans.length === lignes.length) return lignes.length > 1 ? { etat: 'contrat_unique', lignes: lignes } : null;
+    if (sans.length) return { etat: 'contrat_a_confirmer', cause: 'absent', lignes: sans };
+    var ecritures = {}, double = null;
+    lignes.forEach(function (l) {
+      var f = '$' + formeContrat(l.contrat);
+      if (ecritures[f] === undefined) ecritures[f] = l.contrat;
+      else if (ecritures[f] !== l.contrat && !double) double = [f, ecritures[f], l.contrat];
+    });
+    if (!double) return null;
+    return { etat: 'contrat_a_confirmer', cause: 'ecriture', ecritures: double.slice(1),
+      lignes: lignes.filter(function (l) { return '$' + formeContrat(l.contrat) === double[0]; }) };
+  }
+  function moisDe(lignes) {
+    var vus = {};
+    lignes.forEach(function (l) { if (l.mois >= 0) vus[l.mois] = 1; });
+    return Object.keys(vus).map(Number).sort(function (x, y) { return x - y; });
+  }
+  /* Montants importés, conservés tels quels. Une valeur absente ou illisible est signalée, jamais remplacée. */
+  function importes(lignes) {
+    var x = { paieImportee: null, remunerationImportee: null, reserves: '' }, sansPaie = [], sansRemu = [], ppvIllisible = [];
+    lignes.forEach(function (l) {
+      if (donne(l.reductionPaie) && nb(l.reductionPaie)) x.paieImportee = a((x.paieImportee || 0) + l.reductionPaie, 2); else sansPaie.push(l.ligne);
+      if (donne(l.remuneration) && nb(l.remuneration)) x.remunerationImportee = a((x.remunerationImportee || 0) + l.remuneration, 2); else sansRemu.push(l.ligne);
+      if (donne(l.ppv) && !nb(l.ppv)) ppvIllisible.push(l.ligne);
+      if (donne(l.ppv) && nb(l.ppv)) x.remunerationImportee = a((x.remunerationImportee || 0) + l.ppv, 2);
+    });
+    if (sansPaie.length) x.reserves += ' Réduction en paie absente ou illisible, ' + lignesEnClair(sansPaie) + '.';
+    if (sansRemu.length) x.reserves += ' Rémunération absente ou illisible, ' + lignesEnClair(sansRemu) + '.';
+    if (ppvIllisible.length) x.reserves += ' PPV illisible, ' + lignesEnClair(ppvIllisible) + '.';
+    x.partiel = !!(sansPaie.length || sansRemu.length || ppvIllisible.length);
+    return x;
+  }
+
   /* Contrôle d'un fichier. Sans colonne « mois » : une ligne par salarié, mois isolé.
-     Avec une colonne « mois » : une ligne par salarié et par mois, régularisation sur l'année. */
+     Avec une colonne « mois » : une ligne par salarié et par mois, régularisation sur l'année.
+     options.contratUniqueConfirme : l'utilisateur confirme qu'un seul contrat couvre les mois des salariés
+     dont aucune ligne ne porte de numéro. Sans cette confirmation, ils restent hors des totaux. */
   function controlerFichier(tableau, options) {
     var o = options || {};
-    var sortie = { annuel: tableau.annuel, resultats: [], total: 0, aVerser: 0, aReprendre: 0, concordants: 0, arrondis: 0, totalArrondis: 0, autreBase: 0, enEcart: 0, nonCompares: 0 };
-    function ajouter(res) {
+    var sortie = { annuel: tableau.annuel, resultats: [], total: 0, aVerser: 0, aReprendre: 0, concordants: 0, arrondis: 0, autreBase: 0, enEcart: 0, nonCompares: 0,
+      salaries: 0, compares: 0, aCompleter: 0, horsPerimetre: 0, contratsAConfirmer: 0, contratsUniques: 0, inclus: 0, partiel: false };
+    /* Un même matricule dans deux sociétés désigne deux employeurs : les cumuls ne se mélangent pas. */
+    function salarieDe(l) { return (l.societe ? l.societe + ' · ' : '') + l.identifiant; }
+    function nomComplet(l) { return salarieDe(l) + (l.contrat ? ' · ' + l.contrat : ''); }
+    function cleSalarie(l) { return JSON.stringify([l.societe || '', l.identifiant]); }
+    function cleDe(l) { return JSON.stringify([l.societe || '', l.identifiant, l.contrat || '']); }
+    function ajouter(l, res, lignes) {
+      if (res.ecart === null || res.ecart === undefined) {
+        var x = importes(lignes);
+        res.paieImportee = x.paieImportee; res.remunerationImportee = x.remunerationImportee; res.importPartiel = x.partiel;
+        if (res.etat !== 'hors_perimetre') res.detail = ((res.detail || '') + x.reserves).trim();
+      }
+      res.salarie = salarieDe(l); res.cleSalarie = cleSalarie(l);
+      res.contrat = res.etat === 'contrat_a_confirmer' ? '' : l.contrat || '';
+      res.identifiant = res.etat === 'contrat_a_confirmer' ? res.salarie : nomComplet(l);
+      res.statut = res.etat === 'calcule' && (res.ecart === null || res.ecart === undefined) ? 'paie_absente' : res.etat;
+      res.inclus = false;
       sortie.resultats.push(res); sortie.total++;
       if (res.ecart === null || res.ecart === undefined) { sortie.nonCompares++; return; }
-      if (res.sens === 'aucun' && res.ecart === 0) sortie.concordants++;
-      else if (res.sens === 'aucun') { sortie.arrondis++; sortie.totalArrondis = a(sortie.totalArrondis + res.ecart, 2); }
+      sortie.compares++;
+      if (res.sens === 'aucun' && res.ecart === 0) { sortie.concordants++; res.inclus = true; }
+      else if (res.sens === 'aucun') { sortie.arrondis++; }
       else if (res.sens === 'base') sortie.autreBase++;
       else {
-        sortie.enEcart++;
+        sortie.enEcart++; res.inclus = true;
         if (res.ecart > 0) sortie.aReprendre = a(sortie.aReprendre + res.ecart, 2);
         else sortie.aVerser = a(sortie.aVerser - res.ecart, 2);
       }
     }
-    /* Un même matricule dans deux sociétés désigne deux employeurs : les cumuls ne se mélangent pas. */
-    function nomComplet(l) { return (l.societe ? l.societe + ' · ' : '') + l.identifiant + (l.contrat ? ' · ' + l.contrat : ''); }
-    function cleDe(l) { return JSON.stringify([l.societe || '', l.identifiant, l.contrat || '']); }
     var DUREE_VIDE = 'Durée hebdomadaire vide. Indiquez 35 pour un temps plein, ou la durée du contrat.';
     if (!tableau.annuel) {
       var vus = {};
-      tableau.lignes.forEach(function (l) { var c = cleDe(l); vus[c] = (vus[c] || 0) + 1; });
+      tableau.lignes.forEach(function (l) { var c = cleDe(l); (vus[c] = vus[c] || []).push(l); });
       var signales = {};
       tableau.lignes.forEach(function (l) {
-        var nom = nomComplet(l);
         var cle = cleDe(l);
-        if (vus[cle] > 1) {
-          if (!signales[cle]) ajouter({ identifiant: nom, etat: 'incomplet', detail: 'Plusieurs lignes pour ce matricule. Ajoutez une colonne « Mois » ou « Contrat ».', ecart: null });
+        if (vus[cle].length > 1) {
+          if (!signales[cle]) ajouter(l, { etat: 'incomplet', detail: 'Plusieurs lignes pour ce matricule. Ajoutez une colonne « Mois » ou « Contrat ».', ecart: null }, vus[cle]);
           signales[cle] = 1; return;
         }
-        if (l.dureeVide) return ajouter({ identifiant: nom, etat: 'incomplet', detail: DUREE_VIDE, ecart: null });
-        l = Object.assign({}, l, { identifiant: nom });
+        if (l.dureeVide) return ajouter(l, { etat: 'incomplet', detail: DUREE_VIDE, ecart: null }, [l]);
         var r = calculerBulletin(l, o);
         var paie = donne(l.reductionPaie) && nb(l.reductionPaie) ? l.reductionPaie : null;
-        if (r.etat !== 'calcule') return ajouter({ identifiant: l.identifiant, etat: r.etat, detail: (r.manques || r.raisons).join(' '), ecart: null });
+        if (r.etat !== 'calcule') return ajouter(l, { etat: r.etat, detail: (r.manques || r.raisons).join(' '), ecart: null }, [l]);
         var ecart = paie === null ? null : a(paie - r.reduction, 2);
         var base = ecart !== null && Math.abs(ecart) > 0.01 ? r.variantes.filter(function (v) { return Math.abs(a(paie - v.reduction, 2)) <= 0.01; })[0] : null;
-        ajouter({ identifiant: l.identifiant, etat: 'calcule', mois: 1, remuneration: r.remuneration, droit: r.reduction, paie: paie, ecart: ecart, sens: ecart === null ? null : base ? 'base' : sens(ecart, 0.01), coefficient: r.coefficient, detail: base ? 'Compatible avec une base de ' + base.libelle + '.' : '' });
+        ajouter(l, { etat: 'calcule', mois: 1, remuneration: r.remuneration, droit: r.reduction, paie: paie, ecart: ecart, sens: ecart === null ? null : base ? 'base' : sens(ecart, 0.01), coefficient: r.coefficient, detail: base ? 'Compatible avec une base de ' + base.libelle + '.' : '' }, [l]);
       });
     } else {
-      var groupes = {}, ordre = [];
+      /* 1. Les lignes de chaque salarié, avant tout regroupement par contrat. */
+      var salaries = {}, ordre = [];
       tableau.lignes.forEach(function (l) {
-        var cle = cleDe(l);
-        if (!groupes[cle]) { groupes[cle] = { identifiant: nomComplet(l), mois: new Array(12), erreurs: [] }; ordre.push(cle); }
-        var g = groupes[cle];
-        if (l.dureeVide) g.erreurs.push('Ligne ' + l.ligne + ' : ' + DUREE_VIDE);
-        if (l.mois === undefined || l.mois < 0) g.erreurs.push('Ligne ' + l.ligne + ' : mois illisible ou hors 2026.');
-        else if (g.mois[l.mois]) g.erreurs.push('Ligne ' + l.ligne + ' : deux lignes pour le même mois.');
-        else g.mois[l.mois] = l;
+        var cle = cleSalarie(l);
+        if (!salaries[cle]) { salaries[cle] = []; ordre.push(cle); }
+        salaries[cle].push(l);
       });
       ordre.forEach(function (cle) {
-        var g = groupes[cle];
-        if (g.erreurs.length) return ajouter({ identifiant: g.identifiant, etat: 'incomplet', detail: g.erreurs.join(' '), ecart: null });
-        if (g.mois.some(function (m) { return m && donne(m.remuAvantDfs); })) return ajouter({ identifiant: g.identifiant, etat: 'hors_perimetre', detail: 'Déduction forfaitaire spécifique : à contrôler mois par mois dans « Un bulletin ».', ecart: null });
-        var r = calculerAnnee(g.mois, o);
-        if (r.etat !== 'calcule') return ajouter({ identifiant: g.identifiant, etat: 'incomplet', detail: r.erreurs.map(function (e) { return e.mois + ' : ' + e.messages.join(' '); }).join(' '), ecart: null });
-        ajouter({ identifiant: g.identifiant, etat: 'calcule', mois: r.mois, remuneration: r.remuneration, droit: r.droit, paie: r.paie, ecart: r.ecart,
-          sens: r.ecart === null ? null : r.variante ? 'base' : sens(r.ecart, 0.01 * r.mois), coefficient: r.coefficient,
-          detail: r.paie === null ? 'Réduction en paie absente sur au moins un mois.' : 'Cumul de ' + r.premierMois.toLowerCase() + ' à ' + r.dernierMois.toLowerCase() + '.' + (r.variante ? ' Compatible avec une base de ' + r.variante + '.' : '') });
+        var lignes = salaries[cle], lien = rattachement(lignes);
+        if (lien && lien.etat === 'contrat_a_confirmer') return ajouter(lignes[0], suspendre(lignes, lien), lignes);
+        var groupes = {}, contrats = [];
+        lignes.forEach(function (l) {
+          var c = cleDe(l);
+          if (!groupes[c]) { groupes[c] = []; contrats.push(c); }
+          groupes[c].push(l);
+        });
+        contrats.forEach(function (c) {
+          var res = controlerContrat(groupes[c]);
+          /* Un calcul possible, mais aucun numéro sur plusieurs mois : il attend la confirmation. */
+          if (lien && !o.contratUniqueConfirme && res.etat === 'calcule') {
+            res = suspendre(lignes, lien);
+          }
+          ajouter(groupes[c][0], res, groupes[c]);
+        });
       });
     }
+    /* Salarié en attente : montants importés gardés, ni recalcul ni écart. */
+    function suspendre(lignes, lien) {
+      var numeros = lien.lignes.map(function (l) { return l.ligne; }).sort(function (x, y) { return x - y; });
+      var mois = moisDe(lien.lignes), detail;
+      if (lien.etat === 'contrat_unique') detail = 'Aucun numéro de contrat ' + depuis(MOIS[mois[0]]) + ' à ' + MOIS[mois[mois.length - 1]].toLowerCase() + ', ' + lignesEnClair(numeros) + '.';
+      else if (lien.cause === 'ecriture') {
+        var pris = {}, libres = [];
+        lignes.forEach(function (l) { if (l.contrat) pris['$' + formeContrat(l.contrat)] = 1; });
+        for (var k = 1; libres.length < 2; k++) if (!pris['$contrat' + k]) libres.push('« Contrat ' + k + ' »');
+        detail = 'Le même numéro de contrat semble écrit de deux façons, « ' + lien.ecritures[0] + ' » et « ' + lien.ecritures[1] + ' », ' + lignesEnClair(numeros) + '. Si c\'est le même contrat, gardez une seule écriture. Si ce sont deux contrats, donnez à chacun un nom que ce salarié n\'utilise pas déjà, par exemple ' + libres[0] + ' et ' + libres[1] + '.';
+      } else detail = 'Le numéro de contrat manque' + (mois.length ? ' en ' + nomsMois(mois) : '') + ', ' + lignesEnClair(numeros) + '.';
+      var illisibles = lignes.filter(function (l) { return l.mois === undefined || l.mois < 0; }).map(function (l) { return l.ligne; });
+      if (illisibles.length) detail += ' Mois illisible ou hors 2026, ' + lignesEnClair(illisibles) + '.';
+      var durees = lignes.filter(function (l) { return l.dureeVide; }).map(function (l) { return l.ligne; });
+      if (durees.length) detail += ' Durée hebdomadaire vide, ' + lignesEnClair(durees) + '.';
+      return { etat: lien.etat, cause: lien.cause, detail: detail, periode: periodeDe(lignes), ecart: null, moisACompleter: mois.map(function (i) { return MOIS[i]; }), lignesACompleter: numeros };
+    }
+    function periodeDe(lignes) {
+      var m = moisDe(lignes);
+      return !m.length ? '' : m.length === 1 ? MOIS[m[0]] : MOIS[m[0]] + ' à ' + MOIS[m[m.length - 1]].toLowerCase();
+    }
+    function controlerContrat(lignes) {
+      var mois = new Array(12), erreurs = [], periode = periodeDe(lignes);
+      lignes.forEach(function (l) {
+        if (l.dureeVide) erreurs.push('Ligne ' + l.ligne + ' : ' + DUREE_VIDE);
+        if (l.mois === undefined || l.mois < 0) erreurs.push('Ligne ' + l.ligne + ' : mois illisible ou hors 2026.');
+        else if (mois[l.mois]) erreurs.push('Ligne ' + l.ligne + ' : deux lignes pour le même mois.');
+        else mois[l.mois] = l;
+      });
+      /* Un même contrat sous deux établissements : salarié muté (cumuls poursuivis) ou deux contrats ? On demande. */
+      var sites = [];
+      lignes.forEach(function (l) { if (l.etablissement && sites.indexOf(l.etablissement) < 0) sites.push(l.etablissement); });
+      var sansSite = sites.length ? lignes.filter(function (l) { return !l.etablissement; }).map(function (l) { return l.ligne; }) : [];
+      if (sansSite.length) erreurs.push('Établissement vide, ' + lignesEnClair(sansSite) + '. Complétez-le.');
+      if (sites.length > 1) erreurs.push('Plusieurs établissements pour ce matricule, ' + enumerer(sites.slice(0, 4).map(function (x) { return '« ' + x + ' »'; })) + '. Si le même contrat se poursuit, indiquez un seul établissement. Sinon, donnez à chaque contrat son numéro.');
+      if (erreurs.length) return { etat: 'incomplet', periode: periode, detail: erreurs.join(' '), ecart: null };
+      if (mois.some(function (m) { return m && donne(m.remuAvantDfs); })) return { etat: 'hors_perimetre', periode: periode, detail: 'Déduction forfaitaire spécifique : à contrôler mois par mois dans « Un bulletin ».', ecart: null };
+      var r = calculerAnnee(mois, o);
+      if (r.etat !== 'calcule') return { etat: 'incomplet', periode: periode, detail: r.erreurs.map(function (e) { return e.mois + ' : ' + e.messages.join(' '); }).join(' '), ecart: null };
+      return { etat: 'calcule', periode: periode, mois: r.mois, remuneration: r.remuneration, droit: r.droit, paie: r.paie, ecart: r.ecart,
+        sens: r.ecart === null ? null : r.variante ? 'base' : sens(r.ecart, 0.01 * r.mois), coefficient: r.coefficient,
+        detail: r.paie === null ? '' : 'Cumul ' + depuis(r.premierMois) + ' à ' + r.dernierMois.toLowerCase() + '.' + (r.variante ? ' Compatible avec une base de ' + r.variante + '.' : '') };
+    }
+    /* Décomptes par salarié : chacun compte une fois par compteur, quel que soit son nombre de contrats. */
+    function distincts(filtre) {
+      var v = {};
+      sortie.resultats.forEach(function (r) { if (filtre(r)) v[r.cleSalarie] = 1; });
+      return Object.keys(v).length;
+    }
+    sortie.salaries = distincts(function () { return true; });
+    sortie.horsPerimetre = distincts(function (r) { return r.statut === 'hors_perimetre'; });
+    sortie.aCompleter = distincts(function (r) { return r.statut !== 'calcule' && r.statut !== 'hors_perimetre'; });
+    sortie.contratsAConfirmer = distincts(function (r) { return r.statut === 'contrat_a_confirmer'; });
+    sortie.contratsUniques = distincts(function (r) { return r.statut === 'contrat_unique'; });
+    sortie.inclus = sortie.resultats.filter(function (r) { return r.inclus; }).length;
+    sortie.partiel = sortie.nonCompares > 0 || sortie.autreBase > 0;
     /* Les plus gros écarts d'abord. */
     sortie.resultats.sort(function (x, y) { return Math.abs(y.ecart || 0) - Math.abs(x.ecart || 0); });
     return sortie;
+  }
+
+  /* L'invitation à la démo : une seule, choisie sur l'état du résultat. Aucune valeur de paie n'y entre.
+     c = { ecart, partiel, contrat, donnees, concorde, duree } */
+  function invitation(c) {
+    if (c.ecart) return { code: 'ecart', titre: 'D\'où vient l\'écart ?',
+      texte: 'Vous avez repéré une différence. En démo, suivez un cas concret dans la DSN et découvrez comment ACOMPIA aide à identifier la période concernée, les données à vérifier et les pièces utiles avant toute correction.' + (c.partiel ? ' Votre total est partiel : certains contrats n\'ont pas pu être comparés.' : '') };
+    if (c.contrat) return { code: 'contrat', titre: 'Un CDD renouvelé ou deux contrats distincts ?',
+      texte: 'À rémunération identique, la réponse peut changer le calcul. En démo, découvrez comment ACOMPIA traite plusieurs contrats sur un même mois et signale les informations à confirmer.' };
+    if (c.donnees) return { code: 'donnees', titre: 'Une donnée manque avant de conclure ?',
+      texte: 'En démo, voyez sur un cas concret comment ACOMPIA relit les données de la DSN et signale celles qui restent à confirmer avant toute correction.' };
+    if (c.duree) return { code: 'duree', titre: 'Un temps de travail qui change en cours de mois ?',
+      texte: 'Ce simulateur ne retient qu\'une durée par mois. En démo, voyez comment ACOMPIA découpe le mois à partir de la DSN et signale la date à confirmer si elle manque.' };
+    if (c.concorde) return { code: 'aucun', titre: 'Vos autres paies concordent-elles aussi ?',
+      texte: 'Vos chiffres concordent pour les données saisies. Découvrez comment ACOMPIA analyse les données de vos DSN, par salarié et par contrat, y compris lorsqu\'un temps de travail change en cours de mois.' };
+    return null;
   }
 
   function csv(sortie) {
@@ -418,16 +584,24 @@
       if (typeof v !== 'number' && /^\s*[=+\-@]/.test(s)) s = "'" + s;
       return /[";]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }
-    var out = ['Matricule;Mois contrôlés;Rémunération;Réduction recalculée avant plafond des cotisations dues;Réduction en paie;Écart (paie moins recalcul);Lecture;Détail'];
+    /* Les huit premières colonnes gardent leur titre et leur ordre. Les suivantes ont été ajoutées le 30/12/2026. */
+    var out = ['Matricule;Mois contrôlés;Rémunération;Réduction recalculée avant plafond des cotisations dues;Réduction en paie;Écart (paie moins recalcul);Lecture;Détail;Contrat;Période;Statut;Mois à compléter;Lignes à compléter;Inclus dans les totaux'];
     sortie.resultats.forEach(function (r) {
-      var lecture = r.etat !== 'calcule' ? R.LIBELLES_ETAT[r.etat] : r.sens === 'aucun' ? (r.ecart === 0 ? 'Aucun écart' : "Écart d'arrondi") : r.sens === 'base' ? 'Compatible avec une autre base mensuelle' : r.sens === 'paie_superieure' ? 'Paie supérieure au recalcul' : r.sens === 'paie_inferieure' ? 'Paie inférieure au recalcul, avant plafond des cotisations dues et abattement d\'anticipation éventuel' : 'Non comparé';
-      out.push([r.identifiant, r.mois, r.remuneration, r.droit, r.paie, r.ecart, lecture, r.detail].map(champ).join(';'));
+      var lecture = r.etat !== 'calcule' ? LIBELLES[r.etat] : r.sens === 'aucun' ? (r.ecart === 0 ? 'Aucun écart' : "Écart d'arrondi") : r.sens === 'base' ? 'Compatible avec une autre base mensuelle' : r.sens === 'paie_superieure' ? 'Paie supérieure au recalcul' : r.sens === 'paie_inferieure' ? 'Paie inférieure au recalcul, avant plafond des cotisations dues et abattement d\'anticipation éventuel' : 'Non comparé';
+      var detail = [sensEnClair(r.ecart, r.sens), r.detail].filter(Boolean).join(' ');
+      var inclus = r.inclus ? 'Oui' : r.sens === 'base' ? 'Non, autre base mensuelle' : r.sens === 'aucun' ? 'Non, arrondi toléré' : 'Non';
+      var paie = donne(r.paie) && r.paie !== null ? r.paie : r.paieImportee, remu = donne(r.remuneration) && r.remuneration !== null ? r.remuneration : r.remunerationImportee;
+      if (r.importPartiel) detail += ' Montants importés partiels.';
+      out.push([r.identifiant, r.mois, remu, r.droit, paie, r.ecart, lecture, detail, r.contrat, r.periode, r.statut === 'calcule' ? 'Comparé' : LIBELLES[r.statut],
+        (r.moisACompleter || []).join(', '), (r.lignesACompleter || []).join(', '), inclus].map(champ).join(';'));
     });
-    return '﻿' + out.join('\r\n') + '\r\n';
+    return '\ufeff' + out.join('\r\n') + '\r\n';
   }
+
 
   racine.RGDUSim = {
     MAJ: MAJ, MOIS: MOIS, calculerBulletin: calculerBulletin, calculerAnnee: calculerAnnee, repartition: repartition,
-    lireTexte: lireTexte, lireTableau: lireTableau, lireMois: lireMois, controlerFichier: controlerFichier, csv: csv
+    lireTexte: lireTexte, lireTableau: lireTableau, lireMois: lireMois, controlerFichier: controlerFichier, csv: csv,
+    sensEnClair: sensEnClair, invitation: invitation, LIBELLES: LIBELLES, enumerer: enumerer
   };
 })(typeof window !== 'undefined' ? window : globalThis);

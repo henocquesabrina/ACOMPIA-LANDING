@@ -33,7 +33,7 @@
       "inLanguage": "fr-FR",
       "isAccessibleForFree": true,
       "datePublished": "2026-11-11",
-      "dateModified": "2026-12-29",
+      "dateModified": "2026-12-30",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -210,6 +210,30 @@ tr:last-child td{border-bottom:0}
 .pill{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .lot-sum{display:flex;gap:10px 24px;flex-wrap:wrap;margin-top:18px;font-size:15.5px;font-weight:500}
 [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 30/12 : résultat d'un fichier, contrats à confirmer, invitation à la démo */
+#res-lot h3{font-size:24px;letter-spacing:-.02em;margin:26px 0 4px;outline:0;scroll-margin-top:90px}
+#res-lot .kpis{margin:16px 0 0}
+#res-lot .kpis.deux{grid-template-columns:1fr 1fr}
+.calcul{margin-top:18px}
+.attente{margin-top:20px;border:1.5px solid #F0D9B0;border-radius:16px;background:#FFFBF4;padding:20px 22px;font-size:15.5px;line-height:1.5}
+.attente h4{font-size:17px;margin:0 0 8px;color:var(--wa)}
+.attente h4:not(:first-child){margin-top:20px}
+.attente ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.attente p{margin-top:10px;color:#3d3d48}
+.attente .actions{margin-top:16px}
+.btn--long{height:auto;min-height:48px;padding:12px 24px;line-height:1.25;text-align:center}
+td .dit{display:block;margin-top:4px;font-size:13.5px;line-height:1.4}
+.invite{margin-top:24px;border-radius:20px;background:var(--lav);padding:22px 24px}
+.invite h4{font-size:19px;line-height:1.25;letter-spacing:-.012em;margin:0 0 8px}
+.invite p{font-size:15.5px;line-height:1.55;color:#3d3d48}
+.invite details{margin-top:10px;font-size:15px}
+.invite summary{cursor:pointer;font-weight:600;color:var(--indigo)}
+.invite details p{margin-top:6px}
+.invite .btn{margin-top:16px}
+.invite .invite-note{margin-top:10px;font-size:13.5px;color:#55555f}
+.res .invite .btn:not(.btn--ghost),.res .invite .btn:not(.btn--ghost):hover{color:#fff}
 
 /* simulateur */
 .reglages{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 24px;margin-bottom:20px}
@@ -313,7 +337,7 @@ select{width:100%;border:1.5px solid #D9D5EE;border-radius:12px;background:#fff;
 .gate-err{color:var(--ko);font-size:14.5px;margin:0}
 .gate-rgpd{font-size:13px;color:var(--grey);margin:0;line-height:1.45}
 .gate-ok{margin-top:18px;font-size:14.5px;color:var(--ok);font-weight:600}
-@media print{header,footer,.hero,.reglages,.modes,#form-un,.an-table,.legal,.gate,.actions,.alerte,.s26-ft,.s26-sticky,#perimetre,#regles,#suite,nav{display:none!important}.tool-box{background:none;padding:0}#res-un{border:0}}
+@media print{.invite,.attente .actions,header,footer,.hero,.reglages,.modes,#form-un,.an-table,.legal,.gate,.actions,.alerte,.s26-ft,.s26-sticky,#perimetre,#regles,#suite,nav{display:none!important}.tool-box{background:none;padding:0}#res-un{border:0}}
 footer{border-top:1px solid var(--line);padding:28px 0 36px;font-size:14px;color:var(--grey)}
 footer .wrap{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center}
 footer img{height:26px;width:auto;margin-right:8px}
@@ -342,7 +366,19 @@ footer a{color:var(--grey)}
   .kpis div:first-child{border-top:0}
   .modes{display:flex}
   .mode{flex:1;padding:11px 8px}
-  .actions .btn{width:100%}
+  .actions .btn,.invite .btn{width:100%}
+  #res-lot .kpis.deux{grid-template-columns:1fr}
+  .invite,.attente{padding:18px 16px}
+  body.invite-visible .s26-sticky.show{transform:translateY(110%)}
+  .lot-table table{min-width:0}
+  .lot-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lot-table tr{display:block;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .lot-table tr:last-child{border-bottom:0}
+  .lot-table td{display:flex;justify-content:space-between;gap:16px;padding:3px 0;border:0;min-width:0;text-align:right}
+  .lot-table td::before{content:attr(data-l);color:var(--grey);text-align:left}
+  .lot-table td:first-child{font-weight:600}
+  .lot-table td:last-child{display:block;text-align:left;padding-top:8px}
+  .lot-table td:last-child::before{content:none}
   dl.hyp{font-size:14.5px}
   .rt th:last-child,.rt td:last-child{display:none}
   .rt td:first-child{width:45%}
@@ -551,8 +587,9 @@ footer a{color:var(--grey)}
         <div class="card">
           <h2>Tout un dossier de paie</h2>
           <p style="font-size:16px;color:#3d3d48;margin-bottom:16px">Une ligne par salarié, ou une ligne par salarié et par mois pour régulariser l'année. Les plus gros écarts sortent en tête. Reprenez les titres de colonnes du modèle : un titre inconnu fait refuser le fichier.</p>
-          <label class="chk"><input type="checkbox" id="lot-ok"><span>Ces salariés relèvent des taux de droit commun, sans autre situation particulière. Les absences sont saisies dans le fichier. La rémunération ne comprend pas la PPV. Sans colonne « Mois », chaque ligne est un mois courant, ni décembre ni le dernier du contrat. Les absences ne portent que sur les éléments réduits strictement en proportion. Les réglages en haut de page (FNAL, caisse, MSA, conducteurs) valent pour toutes les lignes et tous les mois, et aucun régime d'équivalence n'a changé dans l'année. La rémunération due comprend les indemnités complémentaires financées par l'employeur, pas les indemnités journalières subrogées. Deux contrats distincts d'un même salarié ont un numéro dans la colonne « Contrat ». Un CDD renouvelé ou passé en CDI garde le même numéro.</span></label>
+          <label class="chk"><input type="checkbox" id="lot-ok"><span>Ces salariés relèvent des taux de droit commun, sans autre situation particulière. Les absences sont saisies dans le fichier. La rémunération ne comprend pas la PPV. Sans colonne « Mois », chaque ligne est un mois courant, ni décembre ni le dernier du contrat. Les absences ne portent que sur les éléments réduits strictement en proportion. Les réglages en haut de page (FNAL, caisse, MSA, conducteurs) valent pour toutes les lignes et tous les mois, et aucun régime d'équivalence n'a changé dans l'année. La rémunération due comprend les indemnités complémentaires financées par l'employeur, pas les indemnités journalières subrogées.</span></label>
           <label class="chk"><input type="checkbox" id="lot-entrees"><span>Certains salariés sont entrés en cours d'année : leur premier mois est celui de l'embauche.</span></label>
+          <p class="note-an"><strong>Colonne « Contrat » :</strong> un CDD renouvelé ou passé en CDI garde le même numéro. Un contrat distinct porte le sien. Remplissez-la sur toutes les lignes d'un salarié, ou sur aucune s'il n'a eu qu'un contrat.</p>
           <label class="depot" id="depot"><input type="file" id="fichier" accept=".xlsx,.csv,.txt"><b>Déposez votre fichier Excel ou CSV</b><span>Il est lu sur votre ordinateur, il n'est pas envoyé.</span><span id="nom-fichier"></span></label>
           <div class="actions" style="margin-top:12px">
             <button class="btn btn--ghost" type="button" id="modele">Télécharger le modèle</button>
@@ -566,7 +603,8 @@ footer a{color:var(--grey)}
               <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="go-lot">Vérifier ces lignes</button></div>
             </div>
           </details>
-          <div id="res-lot" aria-live="polite"></div>
+          <p class="sr" id="lot-etat" role="status"></p>
+          <div id="res-lot"></div>
         </div>
       </div>
     </div>
@@ -695,7 +733,7 @@ footer a{color:var(--grey)}
 <script src="/js/site-2026-11-entete.js?v=2026-11-11" defer></script>
 <script src="/js/config.js"></script>
 <script src="/js/rgdu-comparateur.js?v=2026-12-29"></script>
-<script src="/js/rgdu-simulateur.js?v=2026-12-29"></script>
-<script src="/js/rgdu-simulateur-page.js?v=2026-12-29"></script>
+<script src="/js/rgdu-simulateur.js?v=2026-12-30"></script>
+<script src="/js/rgdu-simulateur-page.js?v=2026-12-30"></script>
 </body>
 </html>
